@@ -40,11 +40,14 @@ select,input[type=number]{background:white;border:1px solid #ccdadd;border-radiu
 @media(max-width:365px){#mapMonth{display:none}.moments #moments button span{font-size:12px}.moments #moments{gap:3px}.playbar{gap:3px}.playbar #peak{font-size:11px}.moments .outline{padding:6px}}
 
 .refmark{display:inline-block;border-radius:4px;background:#e5f4f2;color:#006b60;padding:0 4px;margin-left:6px;font-size:11px}
+
+@media(max-width:1150px){#tabs{gap:13px}#tabs button{font-size:14px}.brand span{display:none}}
+@media(max-width:680px){#tabs{gap:3px}#tabs button{font-size:clamp(11px,3.1vw,14px)}}
 </style></head>
 <body>
 <header><div class="wrap bar">
 <div class="brand"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><path fill="#0d786c" d="M2 10 18 1l16 9-16 9z"/><path fill="#17b498" d="M2 16l16 9 16-9v6l-16 9-16-9z"/><path fill="#172f39" d="M2 26l16 9 16-9v-2l-16 8-16-8z"/></svg><b>PENG</b><span>AI ECONOMICS</span></div>
-<nav id="tabs" aria-label="工作區"><button data-tab="project" class="active">金流模擬</button><button data-tab="cw">CoreWeave 壓力測試</button><button data-tab="facts">公開交易</button></nav>
+<nav id="tabs" aria-label="工作區"><button data-tab="project" class="active">金流模擬</button><button data-tab="supply">供應壓力</button><button data-tab="cw">CoreWeave</button><button data-tab="facts">公開交易</button></nav>
 <div class="actions"><button class="ghost" id="manual"><i data-i="book"></i><span>計算依據</span></button><button class="ghost" id="share">分享情境</button><button class="solid" id="export"><i data-i="down"></i>匯出 CSV</button></div>
 </div></header>
 <main class="wrap">
@@ -74,8 +77,8 @@ select,input[type=number]{background:white;border:1px solid #ccdadd;border-radiu
 <div class="row lowerHead"><div class="subtabs" id="subtabs"><button data-view="needs" class="active">資金缺口</button><button data-view="decision">投資門檻</button><button data-view="credit">償債測試</button><button data-view="users">終端付費</button><button data-view="default">解約追索</button><button data-view="ledger">逐月對帳</button></div><span id="check"></span></div>
 <div id="content"></div></div>
 </section>
-<section id="cw" hidden></section><section id="facts" hidden></section>
-<footer><span>v2.0 &nbsp; PENG &nbsp; / &nbsp; AI ECONOMICS &nbsp; &nbsp; 2026.12.17</span><span>美元計價　B 為十億，M 為百萬　·　公開資料截至 2026 年第 3 季，另列已查證期後事項</span></footer>
+<section id="supply" hidden></section><section id="cw" hidden></section><section id="facts" hidden></section>
+<footer><span>v3.0 &nbsp; PENG &nbsp; / &nbsp; AI ECONOMICS &nbsp; &nbsp; 2026.12.17</span><span>美元計價　B 為十億，M 為百萬　·　公開資料截至 2026 年第 3 季，另列已查證期後事項</span></footer>
 </main>
 <dialog id="modal"><div class="dialogHead row"><h2 id="modalTitle"></h2><button class="ghost" id="close" aria-label="關閉視窗"><i data-i="close"></i></button></div><div id="body"></div></dialog>
 <script>"use strict";
@@ -98,10 +101,12 @@ function initial(mw=200,old=0,version=2){
  const revised=!old&&version===2;
  Object.assign(a,{advanced:+revised,cohort:+revised,intake:1,appcap:3,appLimit:0,grace:revised?2:0,
   facilityFee:revised?.40:0,cashShare:revised?100:0,senior:0,qEnd:3,freeze:+revised,
-  creditRate:0,upCapital:3,upReturn:15,minutes:5,hourly:18,success:70,realize:80});
+  slip1:0,slip2:0,slip3:0,slip4:0,taskRate:0,acceptPct:100,creditRate:0,upCapital:3,upReturn:15,minutes:5,hourly:18,success:70,realize:80});
  return resizeCase(a,mw);
 }
+// Optional benchmark: attempted jobs per fully busy inference IT MW per second.
 function capacity(p){
+ if(p.taskRate>0)return p.mw*p.taskRate*730*3600*(p.acceptPct/100)*(p.use/100)*(p.infer/100)/(p.tasks*1e6);
  return p.mw*p.cards*730*3600*p.speed*(p.eff/100)*(p.use/100)*(p.infer/100)/(p.tokens*p.tasks*1e6);
 }
 function roots(rows,k){
@@ -125,11 +130,11 @@ function economics(p){
  return {cap,asks,clients,load,busy,avg,unit,unitCost,api,tariff};
 }
 // The demand path is independent of debt. New sales only incur CAC upon admission.
-function demandPath(p,e,first,last){
+function demandPath(p,e,first,last,shifts){
  const path=[];let prev=0,weighted=0;
  for(let m=1;m<=last+1;m++){
   let frac=0;
-  for(let j=0;j<4;j++)if(m>=first+j*3&&m<first+j*3+60)frac+=.25;
+  for(let j=0;j<4;j++){const on=first+j*3+shifts[j];if(m>=on&&m<on+60)frac+=.25;}
   const cap=e.cap*frac,kept=prev*(1-p.churn/100);
   const acquired=p.cohort&&frac?Math.min(p.intake*p.demand/100,pos(cap-kept)):0;
   const users=p.cohort?Math.min(cap,kept+acquired):frac*e.clients;
@@ -147,24 +152,26 @@ function remainingDebt(p,elapsed){
  return tail*p.roll/100*pos(1-(elapsed-p.term)/20);
 }
 function run(p,full=true){
- const e=economics(p),loan=p.loan+p.notes,first=8+p.grid+p.test,last=first+9+59;
- const forecast=demandPath(p,e,first,last);
+ const e=economics(p),loan=p.loan+p.notes,first=8+p.grid+p.test,shifts=[p.slip1,p.slip2,p.slip3,p.slip4];
+ const dates=shifts.map((lag,i)=>first+i*3+lag);
+ const fullLive=Math.max(...dates),last=fullLive+59;
+ const forecast=demandPath(p,e,first,last,shifts);
  if(p.cohort)e.tariff=p.value*p.price/100*p.bill/100*(1-p.spot/100*(1-forecast.load));
  const tcv=e.tariff;
  const float=((p.swap*p.hedge+p.sofr*(100-p.hedge))/100+p.spread)/100;
  const recEnd=p.hit>0&&p.recover>0&&p.start<=last+p.lag?p.start+p.duration:0;
- const n=Math.max(last+Math.max(1,p.lag),first+9+p.draw+p.term-1+(p.ball*p.roll>0?20:0)+p.advanced,recEnd);
+ const n=Math.max(last+Math.max(1,p.lag),fullLive+p.draw+p.term-1+(p.ball*p.roll>0?20:0)+p.advanced,recEnd);
  let rows=[],tranches=[],debt=0,esc=0,ar=0,adv=0,acc=0,peak=0,peakM=0,breach=0,book=0,cloud=0,app=0,backlog=0,delayed=0;
  let tenantNeed=0,tenantM=0,appNeed=0,appM=0,miss=0,err=0,pc=k=>p[k]/100;
  for(let j=0;j<4;j++){
   const a=3*j;
-  tranches.push({id:j+1,begin:1+a,pre:8+a-p.lead,ship:6+a,paid:6+a+p.pay,grid:7+a+p.grid,live:first+a,draw:first+a+p.draw,end:first+a+59,due:first+a+p.draw+p.term-1});
+  tranches.push({id:j+1,begin:1+a,pre:8+a-p.lead,ship:6+a,paid:6+a+p.pay,grid:7+a+p.grid,live:first+a+shifts[j],draw:first+a+shifts[j]+p.draw,end:first+a+shifts[j]+59,due:first+a+shifts[j]+p.draw+p.term-1});
  }
  const site=p.site,quarters=[];
  let dsr=0,blocked=false,since=0;
- const firstAmort=first+p.draw+p.grace;
+ const firstAmort=Math.min(...dates)+p.draw+p.grace;
  const firstQ=firstAmort+3+((p.qEnd-firstAmort)%3+3)%3;
- const rampEnd=Math.min(first+9,6+12);
+ const rampEnd=Math.min(fullLive,6+12);
  const amortMonths=p.term-p.grace;
  for(let m=1;m<=n;m++){
   let t={m,site:0,kit:0,hardware:0,powered:0,live:0,pre:0,credits:0,offset:0,sales:0,restricted:0,release:0,borrow:0,interest:0,amort:0,roll:0,balloon:0,maint:0,refresh:0,dep:0,sale:0,gain:0,activeKit:0};
@@ -179,8 +186,8 @@ function run(p,full=true){
    if(age>=0&&age<60){
     t.live+=p.mw/4;t.sales+=tcv/240;
     // Redacted delay credits are optional. Apply against initial billings only.
-    // At most 24 equivalent months, so credits never consume the advance offset.
-    t.credits+=tcv/240*Math.min(1,pos((p.grid+p.test)*pc('creditRate')-age));
+    // Cap at 24 equivalent months before the advance is amortized.
+    t.credits+=tcv/240*Math.min(1,pos(Math.min(24,(p.grid+p.test+shifts[b.id-1])*pc('creditRate'))-age));
     if(age>=24)t.offset+=tcv*pc('pre')/144;
     const life=p.life*12,z=age%life,cost=p.kit/4*(age>=life?pc('repl'):1);
     if(age>0&&z===0)t.refresh+=cost;
@@ -256,7 +263,7 @@ function run(p,full=true){
    since=blocked?(since||m):0;
    quarters.push({m,service,amount,collected,senior,ratio,margin:collected-senior-1.10*service,blocked,six:blocked&&m-since>=6,below:ratio!==null&&ratio<1.05-1e-9});
   }
-  t.block=+(p.freeze&&m<n&&debt>eps&&(m<first+9||blocked));
+  t.block=+(p.freeze&&m<n&&debt>eps&&(m<fullLive||blocked));
   acc+=t.before;t.acc=acc;t.need=pos((m===n?0:p.reserve)-acc);
   if(t.need>peak+eps){peak=t.need;peakM=m}if(!breach&&t.need>p.eq+eps)breach=m;
   book+=t.site+t.kit+t.maint+t.refresh-t.dep-t.sale+t.gain;t.book=book;
@@ -420,9 +427,9 @@ function recalc(jump=false){
  if(jump){period='sum';month=scene===3?Math.min(r.n,p.start+p.duration-1):[2,7].includes(scene)?r.miss||r.peakM:scene===5?first('balloon'):scene===6?first('refresh'):scene===1?36:r.peakM}
  month=Math.min(month,r.n);
  tabActive('scale','mw',p.mw);tabActive('scenes','scene',scene);
- $('scope').innerHTML=`${p.advanced?'':'舊版口徑 · '}AI Factory 機房專案 · 參照 Microsoft 與 IREN 合約 · 第 1 月開工 · 客戶需求為假設，股東補足缺口`;
+ $('scope').innerHTML=`${projectVersion(p)===3?'逐批驗收及產能情境 · ':''}${p.advanced?'':'舊版口徑 · '}AI Factory 機房專案 · 參照 Microsoft 與 IREN 合約 · 第 1 月開工 · 客戶需求為假設，股東補足缺口`;
  $('limitNote').textContent=p.limit?'淨帳單以可用資金為限，預付仍履約':'先按約付款，觀察需要多少資金';
- $('termNote').textContent=`借款 ${p.term} 月，尾款 ${p.ball}%。${p.spot?'部分按使用計價。':'少用仍須按約付租。'}`;
+ $('termNote').textContent=`${[p.slip1,p.slip2,p.slip3,p.slip4].some(Boolean)?'四批另延後 '+[p.slip1,p.slip2,p.slip3,p.slip4].join(' / ')+' 月。':''}${p.taskRate?'每推論 MW 每秒 '+p.taskRate+' 件，驗收 '+p.acceptPct+'%。':''}借款 ${p.term} 月，尾款 ${p.ball}%。${p.spot?'部分按使用計價。':'少用仍須按約付租。'}`;
  outcome();creditNote();moments();refreshTime();renderBelow();
 }
 function setScene(j){scene=j;p={...initial(p.mw),...scenarios[j][2]};if(j===7)p.cloudcap=20*p.mw/1000;$('old').value='';quick();recalc(true)}
@@ -532,7 +539,6 @@ function drawMap(){
  $('network').innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-label="各筆實付方向與金額"><defs>${defs}</defs>${lines}${nodes}<text x="${mid}" y="${H-6}" text-anchor="middle" fill="#a1bbc5" font-size="${mobile?10.5:12}">${(Math.abs(s('lock'))>eps?'償債準備 '+sig(s('lock'))+'　':'')+(s('sale')>eps?'出售 '+money(s('sale'))+'　':'')+(s('dist')>eps?'分配 '+money(s('dist'))+'　':'')}${mobile&&(s('dist')>eps||s('sale')>eps)?'':'點節點看明細'}</text></svg>`;
 }
 
-
 function bar(title,val,max,text,c='#108a7b'){
  return `<div class="barrow"><div class="row"><span>${title}</span><b>${text??money(val)}</b></div><div class="strip"><span style="width:${Math.min(100,Math.max(0,val/(max||1)*100))}%;background:${c}"></span></div></div>`
 }
@@ -581,7 +587,7 @@ function usersView(){
  const gateNote=p.limit?'墊款上限會改變收現，取消限制後才可反推單一租價。':goal===null?'租價指數提高至 500% 仍無解。':'機房要達到 '+p.wacc+'% 的年報酬，滿批年租至少 '+money(annual)+'。';
  $('content').innerHTML=`${customerView()}<div class="rule"></div><div class="split even"><div><h3>滿批穩態 · 不含起步期</h3>${bar('穩態需求',e.asks,max,Number.isFinite(e.asks)?n(e.asks):'零流失，持續累積','#6898b4')}${bar('推論產能上限',e.cap,max,n(e.cap))}${need!==null?bar('依目前成本打平所需',need,max,n(need),'#cd734b'):''}
  ${list([['穩態付費戶',n(e.clients)],['穩態實跑率 / 全約計費比',pct(e.busy*100)+' / '+pct(100*e.tariff/(p.value*p.price/100))],['月收 / 戶','$'+fmt(e.unit)],['扣通路、變動費與補客後','$'+fmt(net)+' / 戶'],['應用付給模型','$'+fmt(e.api)+' / 戶'],['最低月收 / 戶',billMin===null?'無解':'$'+fmt(billMin)]])}
- <p class="note">月產能按卡數 × 730 小時 × 3,600 × 每秒 token × 忙時占比 × 推論占比 × 有效率，再除以每件 token 與每戶件數。需求不足只減推論，訓練負載不變。</p></div>
+ <p class="note">${p.taskRate?'已採工作量模式，月產能按 MW × 每秒嘗試件數 × 驗收率 × 730 小時 × 3,600 × 忙時占比 × 推論占比，再除以每戶件數。':'月產能按卡數 × 730 小時 × 3,600 × 每秒 token × 忙時占比 × 推論占比 × 有效率，再除以每件 token 與每戶件數。'}需求不足只減推論，訓練負載不變。</p></div>
  <div><h3>穩態年化 · 假設各層付清</h3>${list([['外部客戶實付',money(paid)],['應用商扣除模型費後餘額',money(app),color(app)],['雲端依約付租後餘額',money(cloud),color(cloud)],['扣通路、變動費與補客後',money(contrib)],['含資本報酬所需貢獻',req===null?'無解':money(req)],['全年餘缺',req===null?'無解':sig(contrib-req),req===null?'':color(contrib-req)]])}
  <div class="mt">${msg(gateNote,goal===null||goal>p.price)}</div>
  <p class="note">稅前穩態只算流失補客，未反映起步虧損與限額。全鏈合併抵銷內部模型費，再以機房 NPV 打平年租加兩層固定費，另計${money(p.upCapital)} 額外資本的 ${fmt(p.upReturn,1)}% 年回報。反推戶數固定當前用電成本與對價，未假設各方同意重談。</p>
@@ -631,7 +637,6 @@ function highlight(scroll=false){
   if(scroll&&on)$('sheet').scrollTop=el.getBoundingClientRect().top-$('sheet').getBoundingClientRect().top-130;
  });
 }
-
 
 function factsView(){
  $('facts').innerHTML=`<div class="heading"><div><h1>哪些錢已經付了？</h1><p>公司整體現金與單筆承諾分開看。下列交易各自獨立，不能相加成 AI 需求。</p></div><button class="outline" data-tab="project">回金流模擬 ${icon('arrow')}</button></div>
@@ -822,12 +827,12 @@ const groups=[
  ['minutes','每件節省分鐘',0,1440],['hourly','每小時人力成本美元',0,1000],['success','有節省的計費件占比 %',0,100],['realize','節省工時可變現比例 %',0,100],['upCapital','應用與雲端額外資本 B',0,100,0,1],['upReturn','額外資本年回報 %',0,100]]],
  ['償債準備及季度檢驗','準備金以現金或假設可開立的信用狀提供。追加費用只在借款公司季度檢驗扣除，避免合併重算。',[
  ['grace','放款後只付息月數（期內）',0,11,1],['facilityFee','未提款年費率 %',0,5],['cashShare','償債準備現金占比 %',0,100],['qEnd','第一個季末為第幾月',1,3,1],['senior','季度測試另扣費用 B / 年',0,10,0,1],['freeze','爬坡及受限期間暫緩分配',['否','是']]]],
- ['工程與驗收','出貨不因延遲自動順延。接電後 1 個月加測試延遲才驗收。預設遲交只延後收款，抵免率如需另扣可自行設定。',[
- ['kit','硬體總價 B',.0001,120,0,1],['site','機房與工程 B',.0001,100,0,1],['pay','出貨至付款月數',0,3,1],['grid','接電遞延月數',0,12,1],['test','額外測試月數',0,12,1],['creditRate','每遲一月抵免當月租金 %',0,100],['draw','驗收至放款月數',0,12,1],['eq','可動用股本 B',0,60,0,1],['reserve','最低現金 B',0,10,0,1]]],
+ ['工程與驗收','出貨不因延遲自動順延。接電後 1 個月加測試延遲才驗收。每批可再延後驗收。試算抵免上限為每批 24 個月租金，避免與預付抵扣重疊。',[
+ ['kit','硬體總價 B',.0001,120,0,1],['site','機房與工程 B',.0001,100,0,1],['pay','出貨至付款月數',0,3,1],['slip1','第一批另延後驗收（月）',0,12,1],['slip2','第二批另延後驗收（月）',0,12,1],['slip3','第三批另延後驗收（月）',0,12,1],['slip4','第四批另延後驗收（月）',0,12,1],['grid','接電遞延月數',0,12,1],['test','額外測試月數',0,12,1],['creditRate','每遲一月抵免當月租金 %',0,100],['draw','驗收至放款月數',0,12,1],['eq','可動用股本 B',0,60,0,1],['reserve','最低現金 B',0,10,0,1]]],
  ['票據、貸款及尾款','票據出貨時入託計息。初貸與解託後按設定寬限期起攤。續貸另按 20 個月等本攤還。',[
  ['notes','託管票據 B',0,50,0,1],['fixed','固定票息 %',0,30],['loan','延遲提款額度 B',0,50,0,1],['sofr','SOFR 情境 %',0,20],['spread','貸款加碼百分點',0,20],['hedge','浮貸避險比例 %',0,100],['swap','交換固定利率 %',0,30],['term','初貸期數（月）',12,84,1],['ball','到期尾款占本金 %',0,100],['roll','尾款可續借比例 %',0,100],['rr','續貸年息 %',0,30]]],
- ['GPU、電力及營運','每月 730 小時。推論受需求限制，非推論負載視為固定。容量費和電能費分計。',[
- ['cards','每 IT MW 卡數',1,2000,1],['use','運算占比上限 %',0,100],['infer','忙時分給推論 %',0,100],['speed','每卡每秒 token',1,5000],['eff','品質與重試有效率 %',0,100],['tokens','每成功件 token',1,1000000],['pue','PUE',1,3],['idle','待機功率 %',0,100],['power','電能費美元 / MWh',0,400],['capacity','容量費美元 / kW 月',0,100],['floor','容量計費下限 %',0,100],['direct','其他直接費 B / 年',0,20,0,1],['hq','總部費用 B / 年',0,20,0,1],['keep','維持投資 B / 年',0,20,0,1]]],
+ ['GPU、電力及營運','每月 730 小時。每秒件數填 0 時用 token 估算。正值採同一工作負載的每秒嘗試件數及驗收率，替代卡速、每件 token 和品質效率。',[
+ ['taskRate','每推論 IT MW 每秒件數',0,100000],['acceptPct','工作驗收率 %',0,100],['cards','每 IT MW 卡數',1,2000,1],['use','運算占比上限 %',0,100],['infer','忙時分給推論 %',0,100],['speed','每卡每秒 token',1,5000],['eff','品質與重試有效率 %',0,100],['tokens','每成功件 token',1,1000000],['pue','PUE',1,3],['idle','待機功率 %',0,100],['power','電能費美元 / MWh',0,400],['capacity','容量費美元 / kW 月',0,100],['floor','容量計費下限 %',0,100],['direct','其他直接費 B / 年',0,20,0,1],['hq','總部費用 B / 年',0,20,0,1],['keep','維持投資 B / 年',0,20,0,1]]],
  ['換機、出售與估值','設備按經濟壽命直線折舊。各批服務結束時出售，不另外加續租價值。',[
  ['life','設備經濟壽命（年）',1,10,1],['repl','更新占原價 %',0,150],['salvage','末代設備出售率 %',0,100],['shell','機房售價占造價 %',0,200],['tax','稅率 %',0,60],['wacc','專案折現率 %',0,50],['ke','股權折現率 %',0,80]]]
 ];
@@ -870,9 +875,10 @@ function manual(){
  modal('計算依據與原文',entries.map(([k,v],i)=>`<details ${i===0?'open':''}><summary>${k}</summary><p>${v}</p></details>`).join(''),'manual');
 }
 function exportCSV(){
+ if(page==='supply')return supplyUI.exportFile();
  let lines=[],file='PENG-';
  if(page==='project'){
-  file+='AI-'+p.mw+'MW';lines.push(['PENG AI Economics','2026-12-17','試算，金額為十億美元，另註除外'],['模型版本',p.advanced?2:1],['容量 MW',p.mw],['情境',scene>=0?scenarios[scene][0]:'自訂或研究原案'],['股本需求',r.peak],['峰值月',r.peakM],['維持底線股本缺口',r.short],['無追加股本時首次支付缺口月',creditTest(r).first||'無'],['無追加股本時最大支付缺口',creditTest(r).unpaid],['抵免前對價',r.tcv],['延誤抵免',r.sum('credits')],['抵免後對價',r.netContract],['租金實收',r.sum('rent')],['雲端墊款峰值',r.tenantNeed],['專案NPV',r.npv],['專案IRR',irr(r.irr)],['股權NPV',r.enpv],['股權IRR',irr(r.eirr)],['最大勾稽差 B',r.err],[],['假設','欄位','值']);
+  file+='AI-'+p.mw+'MW';lines.push(['PENG AI Economics','2026-12-17','試算，金額為十億美元，另註除外'],['模型版本',projectVersion(p)],['容量 MW',p.mw],['情境',scene>=0?scenarios[scene][0]:'自訂或研究原案'],['股本需求',r.peak],['峰值月',r.peakM],['維持底線股本缺口',r.short],['無追加股本時首次支付缺口月',creditTest(r).first||'無'],['無追加股本時最大支付缺口',creditTest(r).unpaid],['抵免前對價',r.tcv],['延誤抵免',r.sum('credits')],['抵免後對價',r.netContract],['租金實收',r.sum('rent')],['雲端墊款峰值',r.tenantNeed],['專案NPV',r.npv],['專案IRR',irr(r.irr)],['股權NPV',r.enpv],['股權IRR',irr(r.eirr)],['最大勾稽差 B',r.err],[],['假設','欄位','值']);
   for(const [h,d,items] of groups)for(const [k,l,opt] of items)lines.push([h,l,Array.isArray(opt)?opt[p[k]]:p[k]]);
   const v=buyer(p);lines.push([],['客戶每戶可變現 USD',v.value],['每件損平分鐘',v.need??'無解'],['模型少收',r.sum('apiLost')],['全期新客百萬戶',p.cohort?r.sum('acquired'):'固定模式'],['加權推論售出比例',r.load],[],['季末月（代理試算）','含預付實收','優先支出','分子','本息','DSCR','距1.10收款餘裕','低於1.10','低於1.05','連續六個月'],...r.quarters.map(q=>[q.m,q.collected,q.senior,q.amount,q.service,q.ratio??'無本息',q.ratio===null?'':q.margin,+q.blocked,+q.below,+q.six]));
   lines.push([],['情境敏感度','專案 NPV','股權 NPV','最高股本需求','機房壞帳'],...sensitivities().map(([l,a])=>[l,a.npv,a.enpv,a.peak,a.sum('bad')]));
@@ -890,8 +896,8 @@ function exportCSV(){
  const url=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv;charset=utf-8;'})),a=document.createElement('a');a.href=url;a.download=file+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 function pageTo(which){
- pause();page=which;for(const id of ['project','facts','cw'])$(id).hidden=id!==page;
- tabActive('tabs','tab',which);if(page==='facts')factsView();else if(page==='cw')cwView();else{refreshTime();renderBelow()}
+ pause();page=which;for(const id of ['project','facts','cw','supply'])$(id).hidden=id!==page;
+ tabActive('tabs','tab',which);if(page==='supply')supplyUI.show();else if(page==='facts')factsView();else if(page==='cw')cwView();else{refreshTime();renderBelow()}
  window.scrollTo(0,0);
 }
 document.addEventListener('click',ev=>{
@@ -916,13 +922,235 @@ $('play').onclick=()=>{
 };
 $('old').onchange=()=>{if(+$('old').value){p=initial(1000,+$('old').value);scene=-1;quick();recalc(true)}};
 $('peak').onclick=()=>{pause();setMonth(r.peakM)};
-$('manual').onclick=manual;$('reset').onclick=()=>setScene(0);$('expand').onclick=params;
+$('manual').onclick=()=>page==='supply'?supplyUI.guide():manual();$('reset').onclick=()=>setScene(0);$('expand').onclick=params;
 $('close').onclick=()=>$('modal').close();$('modal').onclick=e=>{if(e.target===$('modal')){const box=$('modal').getBoundingClientRect();if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)$('modal').close()}};
 $('export').onclick=exportCSV;
 let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(page==='project'){drawMap();if(view==='needs')drawChart()}},100)});
 
+// Shadow DOM isolates only the controls. All cash flows use src/engine.js.
+function mountSupply(MAP,markup){
+ const root=$('supply').attachShadow({mode:'open'});
+ root.innerHTML=markup;
+const get=id=>root.getElementById(id),N=MAP.N,keys=Object.keys(N),itCats=['rack','net','store'],buildCats=['grid','cool','site'],tops=[...itCats,...buildCats];
+const dec=(v,n=1)=>v.toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n});
+const usd=v=>{let a=Math.abs(v);return a<1e-8?'$0':(v<0?'−':'')+'$'+(a>=1?dec(a,2)+'B':a>=.001?dec(a*1e3,1)+'M':dec(a*1e6,1)+'K')};
+const signed=v=>(v>eps?'+':'')+usd(v),mth=v=>v?'第 '+v+' 月':'無',col=v=>v< -eps?'neg':v>eps?'pos':'';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const link=(u,l)=>/^https:\/\//.test(u)?`<a href="${esc(u)}" target="_blank" rel="noreferrer">${esc(l)} ↗</a>`:esc(l);
+const tbl=(h,body)=>`<div class="scroll"><table><thead><tr>${h.map(s=>'<th>'+s+'</th>').join('')}</tr></thead><tbody>${body.map(x=>'<tr>'+x.map(a=>'<td>'+a+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
+const row=(a,b)=>`<div class="mini row"><span>${a}</span><b>${b}</b></div>`;
+const roundLimit=(v,a,b)=>{if(!Number.isFinite(v)||v<a||v>b)throw Error('範圍錯誤');return v};
+const near=(a,b)=>{if(!(Math.abs(a-b)<1e-6))throw Error('金額對帳異常')};
+const presets=[['hbm',0,0,100,0,0],['hbm',20,50,100,0,0],['hbm',20,0,100,0,0],['cool',0,0,80,2,0],['hbm',20,50,80,3,2],['hbm',0,0,100,0,3]];
+const knobs=['price','pass','ready','delay'];
+let tab='sim',mw=200,id='hbm',caseID=1,custom=false,last,config;
+const groupOf=k=>N[k].parents[1]||k;
+function calibrate(m){
+ const c=MAP.cal,s=m/c.mw,a=initial(m);
+ for(const k of ['value','kit','loan','notes','fixed','pre','pay','spread']){
+  const x=c[k]*(['value','kit','loan','notes'].includes(k)?s:1);
+  near(x,a[k]);a[k]=x;
+ }
+ return a;
+}
+function derive(conf){
+ const p=conf.pars?.[0],u=conf.plant?.runs?.[0],peak=conf.plant?.peak,mult=conf.mult?.[0];
+ if(!p||!u||!mult||typeof mult!=='object'||Array.isArray(mult))throw Error();
+ for(const [k,lo,hi] of [['mw',.001,5000],['kw',1,2000],['rack',.1,80],['net',0,20],['store',0,20],['build',1,60],['land',0,20]])roundLimit(p[k],lo,hi);
+ roundLimit(peak,1,2.5);
+ for(const [k,v] of Object.entries(mult)){
+  if(!Object.hasOwn(N,k)||N[k].children.length||N[k].parents[0]!=='cap')throw Error();
+  roundLimit(v,0,20);
+ }
+ const count=Math.floor(p.mw*1000/p.kw+1e-8);
+ if(!count)throw Error();
+ const lim=[['電力',u.limitGrid,20000,1000/(peak*p.kw)],['加速器',u.limitChip,1e9,1/72],['機櫃',u.limitRack,1e8,1],['冷卻',u.limitCool,5000,1000/p.kw]].map(([l,x,max,d])=>[l,roundLimit(x,0,max)>0?Math.floor(x*d+1e-8):Infinity]);
+ const online=Math.min(count,...lim.map(a=>a[1])),why=lim.filter(a=>a[1]===online&&online<count).map(a=>a[0]).join('、');
+ const D={},fill=(k,total)=>{
+  const kids=N[k].children;
+  return D[k]=kids.length?kids.reduce((s,c)=>s+fill(c,total*N[c].amount/N[k].amount),0):total*(mult[k]??1);
+ };
+ const it=itCats.reduce((s,k)=>s+fill(k,count*p[k]*1e6),0);
+ fill('grid',p.build*p.mw*.45e6);fill('cool',p.build*p.mw*.25e6);fill('building',p.build*p.mw*.3e6);fill('land',p.land*p.mw*1e6);
+ D.site=D.land+D.building;
+ const facility=D.grid+D.cool+D.site;
+ if(!(it>0&&facility>0))throw Error();
+ return {D,it,facility,kw:p.kw,count,online,why,mw:p.mw,cards:count*72,cap:it+facility};
+}
+function viewTab(t){
+ tab=t;for(let k of ['sim','research','basis'])get(k).hidden=k!==t;
+ root.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===t);b.setAttribute('aria-pressed',b.dataset.tab===t)});
+ window.scrollTo(0,0)
+}
+function selectCase(i){
+ get('taskRate').value=0;get('acceptPct').value=100;const [part,...v]=presets[i]; caseID=i;get('part').value=part;[...knobs,'stress'].forEach((k,j)=>get(k).value=v[j]);render();
+}
+function estimate(a,part,price,pass,ready,delay,stress,conf,taskRate=0,acceptPct=100){
+ const section=itCats.includes(groupOf(part))?'kit':'site';
+ const pct=conf.D[part]/(section==='kit'?conf.it:conf.facility),cost=pct*a[section],impact=cost*price/100,add=impact*pass/100;
+ const readyNum=Math.min(conf.online,Math.floor(conf.count*ready/100+1e-8));
+ const ok=Math.floor(readyNum*4/conf.count+1e-9);
+ const lags=[0,1,2,3].map(j=>j<ok?0:delay);
+ const req=stress===3?{ticket:.5,appLimit:1,limit:1,cloudcap:20*a.mw/1000}:stress?{demand:50,limit:+(stress===2)}:{};
+ const timing={slip1:lags[0],slip2:lags[1],slip3:lags[2],slip4:lags[3]};
+ const throughput={taskRate,acceptPct};
+ const base=run(a,false),byCost=run({...a,[section]:a[section]+add},false),byTime=run({...a,...timing},false),byDemand=run({...a,...req},false);
+ const combined=run({...a,...req,...timing,...throughput,[section]:a[section]+add},false);
+ const runs=[['原案',base],['只改價格',byCost],['只改交期',byTime],['只改下游',byDemand],...(taskRate>0?[['只改產能',run({...a,...throughput},false)]]:[]),['綜合情境',combined]];
+ for(const [,v] of runs){near(v.err,0);near(v.sum('sales'),v.sum('rent')+v.sum('bad'));near(v.sum('build'),v.p.kit+v.p.site);near(v.sum('live'),60*v.p.mw);near(v.sum('lock'),0)}
+ return {section,pct,cost,impact,add,readyNum,ok,lags,base,combined,runs,delay,price,pass,ready,stress,part};
+}
+function payment(r){return Math.max(0,...r.rows.map(t=>-t.acc-r.p.eq))}
+function rate(k,limit){
+ const el=get(k),v=el.valueAsNumber;
+ if(Number.isFinite(v)&&v>=0&&v<=limit)return v;
+ el.value=k==='taskRate'?0:100;return el.valueAsNumber;
+}
+function render(){
+ const [price,pass,ready,delay,stress]=[...knobs,'stress'].map(k=>+get(k).value);
+ id=get('part').value;
+ last=estimate(calibrate(mw),id,price,pass,ready,delay,stress,config,rate('taskRate',100000),rate('acceptPct',100));
+ const {section,pct,cost,impact,add,readyNum,ok,lags,base,combined:x,runs}=last;
+ const isIT=section==='kit',bucket=isIT?'設備包':'工程包',part=N[id].title,late=lags.filter(t=>t>0).length,delta=x.peak-base.peak,chg=x.npv-base.npv;
+ root.querySelectorAll('[data-case]').forEach(b=>{const flag=+b.dataset.case===caseID;b.classList.toggle('on',flag);b.setAttribute('aria-pressed',flag)});
+ root.querySelectorAll('[data-mw]').forEach(b=>{b.classList.toggle('on',+b.dataset.mw===mw);b.setAttribute('aria-pressed',+b.dataset.mw===mw)});
+ for(const k of knobs)get('o'+k).textContent=(k==='price'&&price>0?'+':'')+get(k).value+(k==='delay'?' 個月':'%');
+ get('jobs').textContent='滿批每月上限 '+dec(x.e.cap*100,1)+' 萬戶 · '+(x.p.taskRate?'自填件數':'按卡速估算');
+ const steps=[['應用商少付模型費',x.sum('apiLost'),x.rows.find(t=>t.apiLost>eps)?.m],['機房租金壞帳',x.sum('bad'),x.miss],['不增資的最大支付缺口',payment(x),x.rows.find(t=>t.acc+x.p.eq< -eps)?.m]];
+ get('chain').innerHTML=steps.map(([l,v,d],i)=>`<div class="${d?'late':''}">${l}<b>${usd(v)}</b><small>${d?(i===1?'首次少收 ':'首次不足 ')+mth(d):'未出現缺口'}</small></div>`).join('');
+ get('trail').textContent=[...N[id].parents,id].slice(1).map(k=>N[k].title).join(' › ');
+ get('tag').textContent=custom?'3D 匯入':'GB200';
+ get('config').innerHTML=`3D 參照案 ${dec(config.mw,1)} IT MW<br>按現有限制可用 ${dec(readyNum,0)} / ${dec(config.count,0)} 組。${config.why?'匯入上限來自'+config.why+'。':''}${mw!==config.mw?'跨規模只取占比。':''}`;
+ get('flowTitle').textContent=part+' · '+(mw===200?'200 MW':'1 GW')+' 機房';
+ const hop=(label,val,sub)=>`<div class="hop"><span>${label}</span><b>${val}</b><small>${sub}</small></div>`;
+ get('rail').innerHTML=hop('原案分攤成本',usd(cost),bucket+'的 '+dec(pct*100,2)+'%')+hop('零件成本變動',signed(impact),'價格變動 '+price+'%')+hop('機房採購變動',signed(add),pass+'% 轉嫁')+hop('股本峰值變動',signed(delta),'含交期及下游影響');
+ const summary=Math.abs(impact)>eps&&pass===0?'機房採購價鎖定。上游自行承擔 '+usd(impact)+' 的成本變動。':Math.abs(add)>eps?'機房承接 '+usd(add)+' 的採購變動。':'採購總價不變。';
+ get('verdict').textContent=summary+(late?'有 '+late+' 批延後 '+delay+' 個月驗收。':'各批按原時程驗收。')+(x.miss?mth(x.miss)+' 起有租金缺口。':(Math.abs(chg)>eps?'專案淨現值'+(chg>0?'增加 ':'減少 ')+usd(Math.abs(chg))+'。':'本案收足租金。'));
+ const metric=(label,val,sub,c='')=>`<div class="panel"><span>${label}</span><b class="${c}">${val}</b><small>${sub}</small></div>`;
+ get('metrics').innerHTML=metric('股本需求峰值',usd(x.peak),mth(x.peakM)+' · 原 '+usd(base.peak))+metric('不增資的支付缺口',usd(payment(x)),'原 '+usd(payment(base)),payment(x)>eps?'neg':'pos')+metric('專案 NPV',usd(x.npv),'變動 '+signed(chg),col(x.npv));
+ get('cases').innerHTML=tbl(['試算','建置支出','股本峰值','股本缺口','租金壞帳','專案 NPV'],runs.map(([l,a])=>[l,usd(a.sum('build')),usd(a.peak),usd(a.short),usd(a.sum('bad')),usd(a.npv)]));
+ get('cases').querySelector('tbody tr:last-child').className='active';
+ get('time').innerHTML=x.tranches.map((t,j)=>`<div class="block ${lags[j]?'late':''}"><small>第 ${j+1} 批 · ${mw/4} MW</small><b>${lags[j]?'延後 '+lags[j]+' 個月':'依原排程'}</b><span>設備付款　${mth(t.paid)}</span><span>開始計租　${mth(t.live)}</span><span>解託提款　${mth(t.draw)}</span></div>`).join('');
+ get('limitNote').textContent=`依 3D 可用比例，足以如期交付 ${ok} 批。${ok<4&&!delay?'剩餘批次假設在驗收前補齊，請設定延遲月數來測試。':''}若不再增資，首度無法付清為${mth(x.rows.find(t=>t.acc+x.p.eq< -eps)?.m)}。${late?'本例延長服務期，假設融資可展延，未另計抵免。':''}`;
+ const first=['運算機櫃','叢集網路','共用儲存','供配電','冷卻系統','土地與廠房'];
+ const colors=['#16445b','#207894','#75a8c7','#0a8b78','#52b7a5','#d8a156'];
+ const aligned=tops.map((k,i)=>config.D[k]/(i<3?config.it:config.facility)*(i<3?base.p.kit:base.p.site));
+ near(aligned.reduce((v,t)=>v+t,0),base.sum('build'));
+ get('alignment').innerHTML=`<p class="note">${dec(config.mw,1)} MW 的 3D 原案建置額 ${usd(config.cap/1e9)}。把設備與工程分開分攤，維持財務原案 ${usd(base.sum('build'))}。</p><div class="track">${aligned.map((v,i)=>`<span style="width:${100*v/base.sum('build')}%;background:${colors[i]}"></span>`).join('')}</div>${aligned.map((v,i)=>row(`<span style="color:${colors[i]}">● </span> ${first[i]}${groupOf(id)===tops[i]?' · 已選':''}`,usd(v))).join('')}<p class="note">此分攤為 GB200 示範權重。沒有逐件採購單，不能用來推估單一公司的收入。</p>`;
+ get('coTitle').textContent=part+' · 採購證據';
+ get('coRows').innerHTML=row('研究名錄的關聯',N[id].linked+' 筆')+row('跨版本分類待核',N[id].disputed+' 筆')+row('已分配到個別公司的訂單','無')+'<p class="note">權重來自 3D 估算。若無同一專案的訂單或實收，無法據此推定供應商收入。</p>';
+ renderScope();
+}
+function compareScope(a,c){
+ const n=Math.floor(a.mw*1000/c.kw+1e-8),kit=c.it*n/c.count/1e9,site=c.facility*a.mw/c.mw/1e9;
+ const ref=run(a,false),model=run({...a,kit,site},false);
+ near(model.err,0);
+ const pairs=[['設備、網路及儲存',a.kit,kit],['土地及工程',a.site,site],['建置總額',a.kit+a.site,kit+site],['專案淨現值',ref.npv,model.npv],['股本需求峰值',ref.peak,model.peak]];
+ return {n,kit,site,ref,model,pairs};
+}
+function renderScope(){
+ const {n,kit,site,ref,model,pairs}=compareScope(calibrate(mw),config);
+ const gap=ref.sum('build')-kit-site;
+ const num=v=>Math.abs(v)<eps?'$0':(v<0?'−':'')+'$'+dec(Math.abs(v),4)+'B';
+ get('scopeComparison').innerHTML=`<div class="row"><h2>同樣 ${mw===200?'200 MW':'1 GW'}，兩套建置預算差多少？</h2><span class="micro">原案核對</span></div><div class="scopegrid">
+ <div>${tbl(['美元','財務原案','改採 3D 預算','改採後變動'],pairs.map(([l,a,b])=>[l,num(a),num(b),signed(b-a)]))}</div><div class="scopeinfo">
+ <p class="note">僅替換設備和工程總價，排除上方漲價、延遲及需求衝擊。其他條件沿用財務版，含殘值比例。</p>
+ <div class="hint">3D 預算${Math.abs(gap)<eps?'與原案相同':(gap>0?'比原案低 ':'比原案高 ')+usd(Math.abs(gap))}。${n===0?'沒有能裝入此容量的完整運算組。':(model.npv*ref.npv<0?'淨現值由負轉正。':'按 10% 折現，專案淨現值仍為 '+usd(model.npv)+'。')}</div>
+ <p class="note">3D 以 ${dec(n,0)} 組 GB200 估價，土地與工程按 IT MW 換算。兩案規格、服務和施工範圍未必相同，差額不能當成可直接節省的成本。</p></div></div>`;
+ return pairs;
+}
 
 
+function renderResearch(){
+ const ids=['MSFT','IREN','CRWV'];
+ get('cash').innerHTML=tbl(['公司','營運現金流','現金資本支出','現金差額','支應比例','口徑'],ids.map(k=>{const a=MAP.cash[k];return [link(a.url,k),usd(a.cfo/1e9),usd(a.spend/1e9),signed(a.gap/1e9),a.spend?dec(a.cfo/a.spend*100)+'%':'未列',esc(a.scope)]}))+'<p class="note">前兩家為合約參照，CoreWeave 為獨立比較。數字只作壓力背景，不代入個案。</p>';
+ get('deals').innerHTML=row('2026 年 8 月',source('iq','首批驗收'))+row('2026 年 10 月 1 日',source('iq','第二批解託及提款'))+row('機房付款',source('dell','出貨與開票取較晚日加 30 天'))+row('雲端付租',source('sow','依驗收數量及時數計費'))+row('硬體包價',source('order','約 $5.8B，含相關服務'))+row('設備融資',source('fin','票據與延遲提款貸款'))+'<p class="hint">四批合約表列 $9.6642B，預付 $1.93284B 包含在內。實際各批收款仍待確認。</p>';
+ get('mismatch').innerHTML='<p class="hint">採購成本只分到設備與工程。公司角色、平台資格或市場排名不足以證明實際得標比例。</p>';
+ get('watch').innerHTML=row('應用商','每件價格與實際付費量')+row('雲端','可墊額度及付款期限')+row('專案公司','逐批驗收、提款與實收紀錄');
+}
+get('guide').innerHTML=`<h3>三份資料各自負責哪一段？</h3>
+${tbl(['資料','拿來計算','刻意分開'],[
+ ['3D v3','設備成本占比、完整組數、交付限制','市占、供貨比、客戶付費需求'],
+ ['研究批次 · '+MAP.batch,'合約對價、設備包價、融資條款與實際事件','公司合併現金、單一機房可用額度'],
+ ['財務 v3','逐批收付、受限現金、峰值股本與折現','歷史實收、未來情境']])}
+<h3>原型規格與價格怎麼選？</h3>
+<p>參考 ${link('https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html','NVIDIA GB200')} 的整櫃配置。資料批次以 1 GW IT、每組 145 kW、每組設備與網路儲存 $3.9M 試算，工程與土地每 MW $11.9M。這些是估價假設。${link('https://newsletter.semianalysis.com/p/h100-vs-gb200-nvl72-training-benchmarks','硬體估算參照')}　${link('https://www.jll.com/en-us/insights/market-outlook/global-data-centers','建造預算參照')}</p>
+<h3>零件變貴，哪一方付錢？</h3>
+<p>把運算機櫃、網路與儲存分配到設備包。供配電、冷卻、土地與廠房分配到工程包。先算選定項目在所屬包的比重，再乘該包的財務金額。對父節點調價時，包含其中所有子項，不再另外加總。</p>
+<p>機房增支 ＝ 分攤成本 × 零件價格變動 × 轉嫁率。這是簽約前或重新議價的試算，價格變動平均分布於四批。固定價情境將轉嫁率設為零。維持原有殘值百分比及稅務假設，故股本高峰與淨現值不一定等幅變化。</p>
+<h3>為什麼八成到位，只有三批可驗收？</h3>
+<p>把已通電、散熱、到貨卡數和整櫃數換成可用組數，取最小值。再與手動上限取低，假設優先交付前批。四批各 25%，足額才驗收。未足額的批次各自較原排程晚指定月數。0 個月代表可在原訂驗收日前補齊。這是壓測假設，真實驗收門檻與批量部分遮蔽。</p>
+<p>保守假設設備仍按期交付及付款。驗收、解託、提款及起租隨受限批次順延。預付款照原排程，履約期限可延長，未計延遲抵免、展期費與解約。若供應商也遲交，須另取發票與出貨日重算。${link('https://www.sec.gov/Archives/edgar/data/1878848/000187884826000015/exhibit105-nonxcancellab.htm','設備付款條款')}　${link('https://www.sec.gov/Archives/edgar/data/1878848/000187884826000015/exhibit103-partnerstatem.htm','驗收合約')}</p>
+<h3>怎麼重跑？</h3>
+<p>於 3D 模擬器匯出 Radar-Scenario.json，再按本頁的「匯入 3D 情境」。讀取美系 GB200 的規劃容量、功率、設備及工程價格、成本倍率和交付限制。若容量與財務案不同，只沿用成本結構與到位比例。匯入改變分攤權重，總額仍以財務合約為準。右上角可匯出逐月結果及必要參數。關閉頁面即重設。</p>
+<p>本頁讀取的是 3D 成本結構。更換設備或設定價格倍率只會改變不同節點的相對比重。若要看原價總額的差別，請看同規模建置預算對照。</p><p>使用 GB200 成本結構。實際硬體規格和服務範圍可能不同。可自填同一任務的每秒嘗試件數。每月可服務戶數上限等於 IT MW × 每秒件數 × 730 小時 × 3,600 × 運算占比 × 推論占比 × 驗收率，再除以每戶每月件數。沒有自測值時沿用主模型的卡速假設。</p>
+<h3>怎麼檢驗現金流？</h3>
+<p>200 MW 以設備 $5.8B、工程 $3B、股本額度 $4B 和最低現金 $0.1B 為基礎。1 GW 按五倍放大。淨現值用 10% 年折現率，第 1 月為起點。主情境由股東補足缺口，另以不分配且無增資估算支付缺口。需求承壓時每月新增客戶減半。限制墊款時，200 MW 雲端淨帳單墊款上限為 $2.4B，預付及營運費另付。</p>
+<p>償債準備、寬限期、借款攤還與稅務沿用財務 v2 假設。每次試算都檢查預付與收款、建置總額、現金及期末清算。公司層和專案層不得直接對沖。沒有估計違約機率。</p>
+<p>應用商斷款情境假設每件收 $0.50。200 MW 案的應用商及雲端墊款上限分別為 $0.6B、$4B。應用商未付模型費當月沖銷，雲端欠租可追收至模擬期末。</p>
+<p class="raw">資料截至 2026.12.17 · ${MAP.batch} · 匯入檔只在瀏覽器處理</p>`;
+get('part').innerHTML=tops.map(top=>`<optgroup label="${esc(N[top].title)}">${keys.filter(k=>groupOf(k)===top).map(k=>`<option value="${esc(k)}">${'　'.repeat(Math.max(0,N[k].parents.length-1))}${k==='hbm'?'HBM · ':''}${esc(N[k].title)}</option>`).join('')}</optgroup>`).join('');
+for(let k of [...knobs,'part','stress'])get(k).oninput=()=>{caseID=-1;render()};
+root.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.case!==undefined)selectCase(+d.case);
+ if(d.tab)viewTab(d.tab);
+ if(d.mw){mw=+d.mw;render()}
+});
+get('taskRate').onchange=get('acceptPct').onchange=()=>{caseID=-1;render()};
+get('reset').onclick=()=>{custom=false;config=derive(MAP.cfg);get('fileState').textContent='';selectCase(1)};
+get('importer').onclick=()=>get('file').click();
+get('file').onchange=async()=>{
+ const file=get('file').files[0];if(!file)return;
+ try{
+  if(file.size>500000)throw Error();
+  const data=JSON.parse((await file.text()).replace(/^\ufeff/,''));
+  const entry=derive(data);
+  if(!Number.isFinite(entry.cap)||entry.cap<=0||entry.kw>200000)throw Error();
+  config=entry;custom=true;get('fileState').className='ok';get('fileState').removeAttribute('role');
+  get('fileState').textContent='已載入 GB200 成本權重與交付上限。請設定受限批次晚驗收的月數。';
+  selectCase(0);viewTab('sim')
+ }catch{
+  get('fileState').className='';get('fileState').setAttribute('role','alert');get('fileState').textContent='無法讀取這份檔案。請選擇 3D v3 匯出的 Radar-Scenario.json，原設定已保留。'
+ }
+ get('file').value='';
+};
+function exportFile(){
+ const x=last.combined;
+ const out=[['PENG','v3','金額為十億美元，另註除外'],['快照',MAP.batch],['自訂匯入',+custom],['原型 IT MW',config.mw],['3D 總組數',config.count],['3D 可用上限組數',config.online],['試算可用組數',last.readyNum],['機房 IT MW',mw],['成本項目',id,N[id].title],['所屬包',last.section],['占包比例',last.pct],['分攤額',last.cost],['價格變動 %',last.price],['轉嫁比例 %',last.pass],['到位上限 %',last.ready],['延誤月數',last.delay],['各批延後月數',...last.lags],['需求假設',get('stress').selectedOptions[0].textContent],['機房增支',last.add],['參照 3D 採購案','GB200，為假設權重。未分配至任何供應商。'],[],['試算','建置','股本峰值','峰值月','股本缺口','不增資支付缺口','租金壞帳','專案淨現值','勾稽差'],...last.runs.map(([l,a])=>[l,a.sum('build'),a.peak,a.peakM,a.short,payment(a),a.sum('bad'),a.npv,a.err]),[],['批次','預付月','硬體付款月','驗收月','提款月','原貸到期月','服務結束月'],...x.tranches.map(t=>[t.id,t.pre,t.paid,t.live,t.draw,t.due,t.end]),[],['月份','營運 IT MW','建置','實收含預付','托管餘額','償債準備','實際可用提款','本息','股本需求','股東注資','分配','可用現金','專案流','跨層勾稽差'],...x.rows.map(t=>[t.m,t.live,t.build,t.rent,t.esc,t.dsr,t.draw,t.service,t.need,t.equity,t.dist,t.cash,t.project,t.diff]),[],['同規模對照','財務原案','改採 3D 預算','變動'],...compareScope(calibrate(mw),config).pairs.map(([k,v,x])=>[k,v,x,x-v]),[],['財務參數','值'],...Object.entries(x.p).filter(([k])=>k!=='lags'),[],['成本節點','名稱','3D 分攤 USD'],...Object.entries(config.D).map(([k,v])=>[k,N[k].title,v]),[],['依據','來源'],...['sow','order','dell','iq','fin'].map(k=>[src[k][1],src[k][0]])];
+ const str=out.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ const a=document.createElement('a');a.download='PENG-Factory-'+mw+'MW-'+id+'.csv';a.href=URL.createObjectURL(new Blob(['\ufeff'+str],{type:'text/csv;charset=utf-8;'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+get('apply').onclick=()=>applySupply(last.combined.p);
+function share(){
+ if(custom){
+  const h=new URLSearchParams({v:'3',page:'project',mw:String(mw),m:String(last.combined.peakM)});
+  const def=initial(mw);
+  for(const [k,v] of Object.entries(last.combined.p))if(v!==def[k])h.set('p.'+k,String(v));
+  return h;
+ }
+ const h=new URLSearchParams({v:'3',page:'supply',mw:String(mw),part:id,tab});
+ for(const k of [...knobs,'stress','taskRate','acceptPct'])h.set(k,get(k).value);
+ return h;
+}
+function load(h){
+ const k=h.get('part')||'hbm',m=Number(h.get('mw')||200);
+ if(![200,1000].includes(m)||!Object.hasOwn(N,k)||N[k].parents[0]!=='cap')throw Error('Unknown setup');
+ const fields=['price','pass','ready','delay','stress','taskRate','acceptPct'];
+ const vals=fields.map((key,i)=>{
+  const n=roundLimit(Number(h.get(key)??[20,50,100,0,0,0,100][i]),i===0?-50:0,[100,100,100,12,3,100000,100][i]);
+  if(i<5&&!Number.isInteger(n))throw Error();
+  return n
+ });
+ config=derive(MAP.cfg);custom=false;mw=m;get('part').value=k;get('fileState').textContent='';
+ fields.forEach((key,j)=>get(key).value=vals[j]);caseID=presets.findIndex(a=>[k,...vals.slice(0,5)].every((v,i)=>a[i]===v)&&!vals[5]&&vals[6]===100);
+ render();viewTab(['sim','research','basis'].includes(h.get('tab'))?h.get('tab'):'sim');
+}
+config=derive(MAP.cfg);near(config.cap/1e9,38.7944);selectCase(1);renderResearch();
+return {show:()=>render(),guide:()=>viewTab('basis'),load,share,exportFile,isImported:()=>custom};
+}
+
+const supplyUI=mountSupply({"N":{"cap":{"title":"AI Factory","children":["rack","net","store","grid","cool","site"],"parents":[],"amount":38794400000,"linked":9,"disputed":0},"rack":{"title":"運算機櫃","children":["server","link","power","plate","cab","int"],"parents":["cap"],"amount":21377600000.000004,"linked":13,"disputed":0},"server":{"title":"伺服器節點","children":["gpu","cpu","mb","ram","nic","local"],"parents":["cap","rack"],"amount":17315856000.000004,"linked":11,"disputed":3},"gpu":{"title":"加速器","children":["design","wafer","hbm","pack","sub","test"],"parents":["cap","rack","server"],"amount":14199001920.000002,"linked":6,"disputed":2},"design":{"title":"設計與平台價值","children":["ip","sw","prem"],"parents":["cap","rack","server","gpu"],"amount":7383480998.400002,"linked":5,"disputed":0},"ip":{"title":"IP 與設計工具","children":[],"parents":["cap","rack","server","gpu","design"],"amount":738348099.8400002,"linked":4,"disputed":0},"sw":{"title":"編譯器與函式庫","children":[],"parents":["cap","rack","server","gpu","design"],"amount":1476696199.6800003,"linked":3,"disputed":0},"prem":{"title":"架構研發與剩餘價值","children":[],"parents":["cap","rack","server","gpu","design"],"amount":5168436698.880001,"linked":4,"disputed":2},"wafer":{"title":"邏輯晶圓","children":["silicon","litho","etch","measure","fab"],"parents":["cap","rack","server","gpu"],"amount":2129850288,"linked":4,"disputed":2},"silicon":{"title":"矽晶圓","children":[],"parents":["cap","rack","server","gpu","wafer"],"amount":191686525.92000002,"linked":3,"disputed":0},"litho":{"title":"曝光與光罩","children":[],"parents":["cap","rack","server","gpu","wafer"],"amount":489865566.24000007,"linked":2,"disputed":0},"etch":{"title":"蝕刻與薄膜","children":[],"parents":["cap","rack","server","gpu","wafer"],"amount":532462572.00000006,"linked":5,"disputed":0},"measure":{"title":"量測與檢查","children":[],"parents":["cap","rack","server","gpu","wafer"],"amount":170388023.04000002,"linked":3,"disputed":0},"fab":{"title":"廠務及代工價差","children":[],"parents":["cap","rack","server","gpu","wafer"],"amount":745447600.8000001,"linked":4,"disputed":0},"hbm":{"title":"高頻寬記憶體","children":["dram","base","tsv","htest"],"parents":["cap","rack","server","gpu"],"amount":2839800384.0000005,"linked":3,"disputed":0},"dram":{"title":"DRAM 裸晶","children":[],"parents":["cap","rack","server","gpu","hbm"],"amount":1817472245.7600002,"linked":3,"disputed":0},"base":{"title":"基底邏輯晶片","children":[],"parents":["cap","rack","server","gpu","hbm"],"amount":312378042.24000007,"linked":3,"disputed":0},"tsv":{"title":"矽穿孔與堆疊","children":[],"parents":["cap","rack","server","gpu","hbm"],"amount":454368061.44000006,"linked":5,"disputed":0},"htest":{"title":"堆疊測試","children":[],"parents":["cap","rack","server","gpu","hbm"],"amount":255582034.56000003,"linked":4,"disputed":0},"pack":{"title":"先進封裝","children":["inter","bond","over"],"parents":["cap","rack","server","gpu"],"amount":1135920153.6000001,"linked":6,"disputed":0},"inter":{"title":"中介層","children":[],"parents":["cap","rack","server","gpu","pack"],"amount":522523270.6560001,"linked":3,"disputed":0},"bond":{"title":"微凸塊與接合","children":[],"parents":["cap","rack","server","gpu","pack"],"amount":352135247.61600006,"linked":5,"disputed":0},"over":{"title":"封裝整合","children":[],"parents":["cap","rack","server","gpu","pack"],"amount":261261635.32800004,"linked":4,"disputed":0},"sub":{"title":"IC 載板","children":["abf","pcbsub"],"parents":["cap","rack","server","gpu"],"amount":425970057.6,"linked":6,"disputed":0},"abf":{"title":"增層膜","children":[],"parents":["cap","rack","server","gpu","sub"],"amount":102232813.824,"linked":1,"disputed":0},"pcbsub":{"title":"載板製造","children":[],"parents":["cap","rack","server","gpu","sub"],"amount":323737243.776,"linked":6,"disputed":0},"test":{"title":"晶片測試","children":[],"parents":["cap","rack","server","gpu"],"amount":283980038.40000004,"linked":6,"disputed":0},"cpu":{"title":"主機處理器","children":["cdesign","cfab"],"parents":["cap","rack","server"],"amount":865792800.0000002,"linked":6,"disputed":0},"cdesign":{"title":"核心與介面","children":[],"parents":["cap","rack","server","cpu"],"amount":562765320.0000001,"linked":5,"disputed":0},"cfab":{"title":"製造與封測","children":[],"parents":["cap","rack","server","cpu"],"amount":303027480.00000006,"linked":5,"disputed":0},"mb":{"title":"主機板","children":["pcb","vrm","bmc","rt","conn","smt"],"parents":["cap","rack","server"],"amount":692634240.0000001,"linked":8,"disputed":0},"pcb":{"title":"高多層電路板","children":["ccl","bare"],"parents":["cap","rack","server","mb"],"amount":228569299.20000005,"linked":5,"disputed":3},"ccl":{"title":"低損耗銅箔基板","children":[],"parents":["cap","rack","server","mb","pcb"],"amount":84570640.70400001,"linked":3,"disputed":3},"bare":{"title":"壓合鑽孔與電鍍","children":[],"parents":["cap","rack","server","mb","pcb"],"amount":143998658.49600002,"linked":5,"disputed":0},"vrm":{"title":"電壓調節","children":["pwm","mos","pass"],"parents":["cap","rack","server","mb"],"amount":200863929.60000002,"linked":5,"disputed":0},"pwm":{"title":"控制器","children":[],"parents":["cap","rack","server","mb","vrm"],"amount":70302375.36,"linked":4,"disputed":0},"mos":{"title":"功率級","children":[],"parents":["cap","rack","server","mb","vrm"],"amount":90388768.32000001,"linked":4,"disputed":0},"pass":{"title":"電感與電容","children":[],"parents":["cap","rack","server","mb","vrm"],"amount":40172785.92000001,"linked":4,"disputed":0},"bmc":{"title":"遠端管理晶片","children":[],"parents":["cap","rack","server","mb"],"amount":69263424.00000001,"linked":3,"disputed":0},"rt":{"title":"訊號重整","children":[],"parents":["cap","rack","server","mb"],"amount":76189766.40000002,"linked":3,"disputed":0},"conn":{"title":"插槽與連接器","children":[],"parents":["cap","rack","server","mb"],"amount":62337081.60000001,"linked":4,"disputed":0},"smt":{"title":"貼片組裝","children":[],"parents":["cap","rack","server","mb"],"amount":55410739.20000001,"linked":5,"disputed":0},"ram":{"title":"主機記憶體","children":[],"parents":["cap","rack","server"],"amount":519475680.0000001,"linked":5,"disputed":0},"nic":{"title":"網卡與卸載","children":["nicdie","nicpcb"],"parents":["cap","rack","server"],"amount":865792800.0000002,"linked":5,"disputed":0},"nicdie":{"title":"控制晶片","children":[],"parents":["cap","rack","server","nic"],"amount":623370816.0000001,"linked":5,"disputed":0},"nicpcb":{"title":"卡板與介面","children":[],"parents":["cap","rack","server","nic"],"amount":242421984.0000001,"linked":5,"disputed":0},"local":{"title":"開機與快取碟","children":[],"parents":["cap","rack","server"],"amount":173158560.00000003,"linked":7,"disputed":0},"link":{"title":"域內高速互連","children":["switch","copper","uplight","frame"],"parents":["cap","rack"],"amount":1923984000.0000005,"linked":2,"disputed":0},"switch":{"title":"交換晶片與托盤","children":["lv1","lv2"],"parents":["cap","rack","link"],"amount":1289069280.0000002,"linked":2,"disputed":0},"lv1":{"title":"第一層交換晶片","children":[],"parents":["cap","rack","link","switch"],"amount":1289069280.0000002,"linked":2,"disputed":0},"lv2":{"title":"第二層交換晶片","children":[],"parents":["cap","rack","link","switch"],"amount":0,"linked":1,"disputed":0},"copper":{"title":"銅纜與背板","children":[],"parents":["cap","rack","link"],"amount":519475680.0000001,"linked":4,"disputed":0},"uplight":{"title":"跨櫃光互連","children":[],"parents":["cap","rack","link"],"amount":0,"linked":5,"disputed":0},"frame":{"title":"交換框與組裝","children":[],"parents":["cap","rack","link"],"amount":115439040.00000001,"linked":4,"disputed":0},"power":{"title":"機櫃電源","children":["psu","bar","pr"],"parents":["cap","rack"],"amount":641328000.0000001,"linked":5,"disputed":0},"psu":{"title":"電源供應器","children":[],"parents":["cap","rack","power"],"amount":436103040.0000001,"linked":4,"disputed":1},"bar":{"title":"直流母排","children":[],"parents":["cap","rack","power"],"amount":121852320.00000003,"linked":4,"disputed":0},"pr":{"title":"電源架與控制","children":[],"parents":["cap","rack","power"],"amount":83372640.00000001,"linked":3,"disputed":0},"plate":{"title":"櫃內液冷","children":["cold","mani","qd"],"parents":["cap","rack"],"amount":641328000.0000001,"linked":6,"disputed":0},"cold":{"title":"冷板","children":[],"parents":["cap","rack","plate"],"amount":365556960.00000006,"linked":4,"disputed":0},"mani":{"title":"分歧管與管路","children":[],"parents":["cap","rack","plate"],"amount":160332000.00000003,"linked":4,"disputed":0},"qd":{"title":"快接頭","children":[],"parents":["cap","rack","plate"],"amount":115439040.00000001,"linked":3,"disputed":0},"cab":{"title":"機構與櫃體","children":[],"parents":["cap","rack"],"amount":427552000.00000006,"linked":5,"disputed":0},"int":{"title":"整櫃整合","children":[],"parents":["cap","rack"],"amount":427552000.00000006,"linked":8,"disputed":0},"net":{"title":"叢集網路","children":["eth","optic","cable","dac","oob"],"parents":["cap"],"amount":3792800000,"linked":8,"disputed":0},"eth":{"title":"葉脊交換網","children":["chip","board","nos"],"parents":["cap","net"],"amount":1479192000,"linked":6,"disputed":3},"chip":{"title":"交換 ASIC","children":[],"parents":["cap","net","eth"],"amount":754387920,"linked":4,"disputed":0},"board":{"title":"交換主板與組裝","children":[],"parents":["cap","net","eth"],"amount":369798000,"linked":4,"disputed":0},"nos":{"title":"系統與韌體","children":[],"parents":["cap","net","eth"],"amount":355006080,"linked":5,"disputed":0},"optic":{"title":"光收發模組","children":["laser","dsp","rx","mod"],"parents":["cap","net"],"amount":1441264000,"linked":5,"disputed":0},"laser":{"title":"雷射光源","children":[],"parents":["cap","net","optic"],"amount":417966560,"linked":4,"disputed":0},"dsp":{"title":"訊號處理晶片","children":[],"parents":["cap","net","optic"],"amount":374728640,"linked":2,"disputed":0},"rx":{"title":"接收與光學件","children":[],"parents":["cap","net","optic"],"amount":187364320,"linked":3,"disputed":0},"mod":{"title":"模組封裝測試","children":[],"parents":["cap","net","optic"],"amount":461204480,"linked":4,"disputed":0},"cable":{"title":"光纖與配線","children":[],"parents":["cap","net"],"amount":379280000,"linked":5,"disputed":0},"dac":{"title":"短距高速纜線","children":[],"parents":["cap","net"],"amount":265496000.00000003,"linked":4,"disputed":0},"oob":{"title":"管理與邊界網路","children":[],"parents":["cap","net"],"amount":227568000,"linked":6,"disputed":0},"store":{"title":"共用儲存","children":["flash","hdd","fs","head"],"parents":["cap"],"amount":1724000000,"linked":6,"disputed":3},"flash":{"title":"快閃陣列","children":["nand","ctrl","ssd"],"parents":["cap","store"],"amount":810280000,"linked":4,"disputed":0},"nand":{"title":"快閃記憶體","children":[],"parents":["cap","store","flash"],"amount":502373600,"linked":6,"disputed":6},"ctrl":{"title":"儲存控制器","children":[],"parents":["cap","store","flash"],"amount":121542000,"linked":3,"disputed":0},"ssd":{"title":"企業固態碟整合","children":[],"parents":["cap","store","flash"],"amount":186364400,"linked":6,"disputed":3},"hdd":{"title":"冷資料與備份","children":[],"parents":["cap","store"],"amount":275840000,"linked":3,"disputed":2},"fs":{"title":"平行檔案系統","children":[],"parents":["cap","store"],"amount":327560000,"linked":5,"disputed":0},"head":{"title":"儲存伺服器","children":[],"parents":["cap","store"],"amount":310320000,"linked":5,"disputed":0},"grid":{"title":"供配電","children":["hv","ups","gen","pdu","elec"],"parents":["cap"],"amount":5085000000,"linked":7,"disputed":0},"hv":{"title":"變電與併網","children":["trans","swg","epc"],"parents":["cap","grid"],"amount":1220400000,"linked":6,"disputed":0},"trans":{"title":"電力變壓器","children":[],"parents":["cap","grid","hv"],"amount":659016000,"linked":4,"disputed":0},"swg":{"title":"高中壓開關","children":[],"parents":["cap","grid","hv"],"amount":317304000,"linked":5,"disputed":0},"epc":{"title":"併網工程","children":[],"parents":["cap","grid","hv"],"amount":244080000,"linked":4,"disputed":0},"ups":{"title":"不斷電系統","children":["inverter","bat","bms"],"parents":["cap","grid"],"amount":1322100000,"linked":6,"disputed":3},"inverter":{"title":"整流與逆變","children":[],"parents":["cap","grid","ups"],"amount":713934000,"linked":5,"disputed":0},"bat":{"title":"儲能電池","children":[],"parents":["cap","grid","ups"],"amount":462735000,"linked":4,"disputed":0},"bms":{"title":"電池管理","children":[],"parents":["cap","grid","ups"],"amount":145431000,"linked":4,"disputed":0},"gen":{"title":"備用發電","children":["engine","ats","fuel"],"parents":["cap","grid"],"amount":1169550000,"linked":4,"disputed":3},"engine":{"title":"發電機組","children":[],"parents":["cap","grid","gen"],"amount":806989499.9999999,"linked":4,"disputed":3},"ats":{"title":"自動切換","children":[],"parents":["cap","grid","gen"],"amount":175432500,"linked":4,"disputed":0},"fuel":{"title":"儲油排氣與安裝","children":[],"parents":["cap","grid","gen"],"amount":187128000,"linked":3,"disputed":0},"pdu":{"title":"低壓配電","children":["bus","dist"],"parents":["cap","grid"],"amount":915300000,"linked":6,"disputed":4},"bus":{"title":"母線槽與饋線","children":[],"parents":["cap","grid","pdu"],"amount":466803000,"linked":4,"disputed":0},"dist":{"title":"配電盤與 PDU","children":[],"parents":["cap","grid","pdu"],"amount":448497000,"linked":5,"disputed":0},"elec":{"title":"安裝與電力監控","children":[],"parents":["cap","grid"],"amount":457650000,"linked":5,"disputed":0},"cool":{"title":"冷卻系統","children":["cdu","chiller","reject","air","pipe"],"parents":["cap"],"amount":2825000000,"linked":7,"disputed":0},"cdu":{"title":"冷卻液分配","children":["hx","pump","valve","control"],"parents":["cap","cool"],"amount":678000000,"linked":5,"disputed":0},"hx":{"title":"板式熱交換器","children":[],"parents":["cap","cool","cdu"],"amount":264420000,"linked":3,"disputed":0},"pump":{"title":"內循環泵","children":[],"parents":["cap","cool","cdu"],"amount":169500000,"linked":3,"disputed":0},"valve":{"title":"閥件與感測","children":[],"parents":["cap","cool","cdu"],"amount":101700000,"linked":3,"disputed":0},"control":{"title":"控制與機箱","children":[],"parents":["cap","cool","cdu"],"amount":142380000,"linked":4,"disputed":0},"chiller":{"title":"冰水主機","children":["comp","cond","chillctl"],"parents":["cap","cool"],"amount":819250000,"linked":6,"disputed":4},"comp":{"title":"壓縮機","children":[],"parents":["cap","cool","chiller"],"amount":401432500,"linked":5,"disputed":0},"cond":{"title":"冷凝與蒸發器","children":[],"parents":["cap","cool","chiller"],"amount":262160000,"linked":4,"disputed":0},"chillctl":{"title":"驅動與機組整合","children":[],"parents":["cap","cool","chiller"],"amount":155657500,"linked":4,"disputed":0},"reject":{"title":"室外排熱","children":[],"parents":["cap","cool"],"amount":536750000,"linked":5,"disputed":0},"air":{"title":"機房空調","children":[],"parents":["cap","cool"],"amount":367250000,"linked":5,"disputed":2},"pipe":{"title":"管路與水處理","children":[],"parents":["cap","cool"],"amount":423750000,"linked":5,"disputed":0},"site":{"title":"土地與廠房","children":["land","building"],"parents":["cap"],"amount":3990000000,"linked":6,"disputed":0},"land":{"title":"土地與使用權","children":["plot","prep"],"parents":["cap","site"],"amount":600000000,"linked":4,"disputed":0},"plot":{"title":"土地取得","children":[],"parents":["cap","site","land"],"amount":480000000,"linked":3,"disputed":0},"prep":{"title":"整地與許可","children":[],"parents":["cap","site","land"],"amount":120000000,"linked":4,"disputed":0},"building":{"title":"廠房工程","children":["shell","hall","fire","bldctl","eng","reserve"],"parents":["cap","site"],"amount":3390000000,"linked":5,"disputed":0},"shell":{"title":"結構與外殼","children":["foundation","steel","roof"],"parents":["cap","site","building"],"amount":1491600000,"linked":4,"disputed":0},"foundation":{"title":"地基土建","children":[],"parents":["cap","site","building","shell"],"amount":536976000,"linked":3,"disputed":0},"steel":{"title":"鋼構","children":[],"parents":["cap","site","building","shell"],"amount":581724000,"linked":3,"disputed":0},"roof":{"title":"屋頂與圍護","children":[],"parents":["cap","site","building","shell"],"amount":372900000,"linked":3,"disputed":0},"hall":{"title":"機房裝修","children":[],"parents":["cap","site","building"],"amount":678000000,"linked":4,"disputed":0},"fire":{"title":"消防與門禁","children":[],"parents":["cap","site","building"],"amount":305100000,"linked":5,"disputed":0},"bldctl":{"title":"樓宇管理","children":[],"parents":["cap","site","building"],"amount":237300000.00000003,"linked":5,"disputed":0},"eng":{"title":"設計與專案管理","children":[],"parents":["cap","site","building"],"amount":406800000,"linked":4,"disputed":2},"reserve":{"title":"預備金","children":[],"parents":["cap","site","building"],"amount":271200000,"linked":3,"disputed":0},"op":{"title":"年營運成本","children":["energy","maintain","lic","staff","bandwidth","misc"],"parents":[],"amount":2103709905.7444797,"linked":9,"disputed":0},"energy":{"title":"電力","children":["active","idle","loss"],"parents":["op"],"amount":750261568.2724798,"linked":6,"disputed":0},"active":{"title":"工作負載用電","children":[],"parents":["op","energy"],"amount":559062271.4399999,"linked":4,"disputed":0},"idle":{"title":"閒置用電","children":[],"parents":["op","energy"],"amount":55906227.143999994,"linked":4,"disputed":0},"loss":{"title":"冷卻與電力損失","children":[],"parents":["op","energy"],"amount":135293069.68847996,"linked":5,"disputed":0},"maintain":{"title":"維護與備品","children":["serv","mserv"],"parents":["op"],"amount":763888000,"linked":6,"disputed":0},"serv":{"title":"IT 備品保固","children":[],"parents":["op","maintain"],"amount":537888000.0000001,"linked":6,"disputed":0},"mserv":{"title":"機電保養","children":[],"parents":["op","maintain"],"amount":225999999.9999999,"linked":6,"disputed":0},"lic":{"title":"軟體與支援","children":["orch","obs","sec"],"parents":["op"],"amount":173779200,"linked":5,"disputed":0},"orch":{"title":"排程與容器","children":[],"parents":["op","lic"],"amount":97316352.00000001,"linked":4,"disputed":0},"obs":{"title":"監控與日誌","children":[],"parents":["op","lic"],"amount":41707008,"linked":3,"disputed":0},"sec":{"title":"網路與資料防護","children":[],"parents":["op","lic"],"amount":34755840,"linked":4,"disputed":0},"staff":{"title":"人員與管理","children":["itops","facilities"],"parents":["op"],"amount":330000000,"linked":5,"disputed":0},"itops":{"title":"叢集運維","children":[],"parents":["op","staff"],"amount":191400000,"linked":6,"disputed":0},"facilities":{"title":"廠務值班","children":[],"parents":["op","staff"],"amount":138600000,"linked":4,"disputed":0},"bandwidth":{"title":"對外線路","children":["transit","cross"],"parents":["op"],"amount":45000000,"linked":5,"disputed":0},"transit":{"title":"網際網路傳輸","children":[],"parents":["op","bandwidth"],"amount":29250000,"linked":4,"disputed":0},"cross":{"title":"跨中心互聯","children":[],"parents":["op","bandwidth"],"amount":15749999.999999998,"linked":5,"disputed":0},"misc":{"title":"水務及其他","children":["water","other"],"parents":["op"],"amount":40781137.472,"linked":5,"disputed":0},"water":{"title":"補水與處理","children":[],"parents":["op","misc"],"amount":5781137.472,"linked":4,"disputed":0},"other":{"title":"保險及雜費","children":[],"parents":["op","misc"],"amount":35000000,"linked":4,"disputed":0}},"cal":{"mw":200,"kit":5.8,"value":9.664199424,"pay":1,"pre":20,"notes":2.1,"loan":1.545,"fixed":5.96,"spread":2.25},"cfg":{"pars":[{"mw":1000,"kw":145,"rack":3.1,"net":0.55,"store":0.25,"build":11.3,"land":0.6}],"plant":{"peak":1.22,"runs":[{"limitGrid":0,"limitChip":0,"limitRack":0,"limitCool":0}]},"mult":[{}]},"cash":{"CRWV":{"cfo":1975000000,"spend":9441000000,"gap":-7466000000,"scope":"現金資本支出","url":"https://www.sec.gov/Archives/edgar/data/1769628/000176962826000461/coreweave3q26earningspress.htm"},"IREN":{"cfo":529000000,"spend":4824000000,"gap":-4295000000,"scope":"非電腦設備加硬體","url":"https://www.sec.gov/Archives/edgar/data/1878848/000187884826000066/iren-20260930.htm"},"MSFT":{"cfo":58000000000,"spend":39367000000,"gap":18633000000,"scope":"現金資本支出","url":"https://www.sec.gov/Archives/edgar/data/789019/000119312526436133/msft-20260930.htm"}},"batch":"20261217_v2"},"\u003cstyle>\n*{box-sizing:border-box}:host{margin:0;background:#f3f6f6;color:#132e3c;font:14px/1.55 'Segoe UI',system-ui,'Microsoft JhengHei',sans-serif;font-variant-numeric:tabular-nums;--muted:#566f79;--line:#dce6e7;--a:#006f66;--hot:#bd5021}\nheader{background:white;border-bottom:1px solid var(--line)}main,.top{width:min(1280px,95%);margin:auto}\n.top,.row,nav,.seg,.pick,.brand,.switch{display:flex;align-items:center;gap:10px}.top,.row{justify-content:space-between}.top{min-height:66px}\n.brand{font-weight:800;letter-spacing:1.7px;font-size:18px}.brand small{color:#207269;font:600 11px/1.3 system-ui;letter-spacing:1px}\nb,strong{font-weight:680}button,select,label[for=file],input{cursor:pointer;font:inherit;color:inherit}button,select,label[for=file]{background:#fff;border:1px solid #cbdadb;border-radius:8px;padding:8px 13px;font-weight:550;min-height:36px}button:hover,label[for=file]:hover,select:hover{border-color:#078675;color:var(--a)}button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #53a2dc}nav button{border:none;border-bottom:3px solid transparent;border-radius:0;height:66px;color:var(--muted)}nav button.on{color:var(--a);border-color:var(--a)}\n#csv,.seg .on{background:var(--a);color:white;border-color:var(--a)}\nh1,h2,h3,p{margin:0}h1{font-size:clamp(23px,2.45vw,31px);letter-spacing:-.02em}h2{font-size:18px}h3{font-size:15px}p,small,.small{color:var(--muted)}small,.small{font-size:12px}a{color:var(--a);font-weight:600;text-underline-offset:3px} .heading{margin:23px 0 16px}.heading p{margin-top:4px;font-size:13px}\n.seg{gap:2px;padding:3px;background:#e3ebeb;border-radius:10px}.seg button{background:none;border:none;white-space:nowrap;font-size:13px;padding:6px 12px}\n.pick{margin:12px 0 18px;flex-wrap:wrap;gap:8px}.pick button{padding:7px 13px;border-radius:20px;font-size:13px}.pick button.on{color:#00665e;background:#d8f1e9;border-color:#85c7bb}.pick .reset{margin-left:auto;border:0;color:var(--a);background:none}\n.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:20px;min-width:0}.grid{display:grid;grid-template-columns:minmax(255px,290px) 1fr;gap:16px}.grid>*{min-width:0}\nselect{width:100%;margin-top:8px;min-width:0;padding:9px 6px;font-size:14px;text-overflow:ellipsis}#file{display:none}#fileState{max-width:360px;overflow-wrap:anywhere;font-size:12px;margin-top:10px}#fileState:empty{display:none}\n.ctrl{margin-top:19px}.ctrl output{font-weight:700;color:var(--a);font-size:15px}.ctrl p{font-size:12px}.ctrl label{font-weight:550}input[type=range]{width:100%;accent-color:#077d71;margin:8px 0 1px;height:17px}.sep{height:1px;background:var(--line);margin:16px 0}\n.flow{background:#102f3c;color:#f5ffff;border-radius:15px;padding:20px 23px;position:relative}.flow small{color:#aecad1}.flow h2{font-size:19px;font-weight:590}.flow p{color:#c2d9dc}.rail{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:22px;margin:20px 0 16px}.hop{position:relative;min-width:0;padding:11px 10px;border:1px solid #345563;border-radius:10px;background:#183b4a}.hop:not(:last-child):after{position:absolute;content:'→';right:-19px;top:31%;color:#90bfc9;font-size:18px}.hop b{display:block;color:#87e9d4;font-size:clamp(17px,1.65vw,24px);margin:4px 0;white-space:nowrap}.hop:last-child b{color:#ffd3a7}.hop span{font-size:13px}.verdict{border-top:1px solid #32525e;padding-top:13px;line-height:1.75;font-size:14px}\n.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin:13px 0}.metrics .panel{padding:13px 16px}.metrics b{display:block;font-size:clamp(20px,2.2vw,29px);letter-spacing:-.035em;margin:3px 0}.neg{color:var(--hot)}.pos{color:var(--a)}\n.scroll{overflow:auto;margin:12px 0}table{border-collapse:collapse;white-space:nowrap;width:100%;font-size:13px}td,th{padding:9px 12px;text-align:right;border-bottom:1px solid #e6edee}td:first-child,th:first-child{text-align:left}th{background:#f3f7f7;color:var(--muted);font-size:12px;font-weight:550}tr:last-child td{border:0}.active td{font-weight:700;background:#e8f7f3}.tiny{font-size:12px;padding:5px 8px;min-height:28px}\n.note{font-size:12.5px;line-height:1.7;color:var(--muted)}.hint{background:#e9f6f2;color:#205d55;border-radius:9px;padding:12px 14px;font-size:13px;margin-top:12px}.two{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:15px}.two .panel{align-self:start}.track{display:flex;background:#e7eeee;height:11px;border-radius:4px;overflow:hidden;gap:1px;margin:12px 0 6px}.track span{display:block}\n.mini{border-bottom:1px solid #e5ebec;padding:10px 0;font-size:13px}.mini:last-child{border:0}.raw{font-size:12px;color:var(--muted);padding-top:5px}.flag{font-size:11px;color:#814215;background:#fcecd9;padding:3px 6px;border-radius:4px;white-space:nowrap}summary{font-weight:600;cursor:pointer;color:var(--a)}details{border-top:1px solid var(--line);padding:14px 0}details p,.guidance p{margin-top:8px}.guidance h3{margin:17px 0 5px}.guidance{line-height:1.8}.foot{justify-content:space-between;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:22px 0 30px}\n#conditions{margin-top:15px}.micro{font-size:11px;color:#598b87;letter-spacing:1px;font-weight:650}#coRows{max-height:315px;overflow:auto}.timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}.block{background:#eef6f5;border-radius:9px;padding:11px}.block.late{background:#fff1e3}.block b{display:block;margin-top:4px}.block span{display:block;font-size:13px;color:var(--muted);margin-top:3px}\n#fileState[role=alert]{color:#b34320}#fileState.ok{color:var(--a)}[hidden]{display:none!important}\n@media(max-width:1030px){.brand small{display:none}.rail{gap:13px}.hop:not(:last-child):after{display:none}.hop{padding:10px 7px}.flow{padding:16px}.metrics .panel{padding:11px}.grid{grid-template-columns:255px 1fr}.top{gap:5px}nav{gap:0}nav button{padding:6px 10px}}\n@media(max-width:850px){.grid,.two{grid-template-columns:1fr}.top{flex-wrap:wrap;padding-top:11px}.top nav{order:3;width:100%;justify-content:center;gap:13px}nav button{height:45px}.ctrls{display:grid;grid-template-columns:1fr 1fr;gap:7px 17px}.ctrl{margin-top:10px}.panel{padding:15px}.heading,.flow .row,.foot{flex-wrap:wrap}.heading{margin:16px 0}.switch{gap:5px}.switch>*{font-size:12px!important;padding:6px 8px!important}}\n@media(max-width:560px){.rail,.timeline{grid-template-columns:1fr 1fr;gap:8px}.rail{margin:12px 0}.pick{gap:6px}.pick button{font-size:12px;padding:5px 8px}.metrics{gap:6px}.metrics b{font-size:16px}.metrics .panel{padding:10px 7px;font-size:11px}.metrics small{font-size:11px}.panel h2{font-size:16px}.ctrl label,.ctrl output{font-size:13px}.ctrls{gap:5px 12px}.heading p{font-size:12px}.flow h2{font-size:17px}.ctrl p{font-size:11px}.flow{padding:14px}.hop b{font-size:20px}.row h2{line-height:1.5}.brand{font-size:15px}.top nav{gap:8px}.metrics .panel b{font-size:clamp(13px,4.3vw,19px)}.top nav button{font-size:13px;padding:6px 8px}main,.top{width:94%}}\n.scopegrid{display:grid;grid-template-columns:1.22fr 1fr;gap:24px}.scopegrid>div{min-width:0}.scopegrid tbody tr:nth-child(3){font-weight:700;background:#eff7f5}.scopeinfo{padding:10px 0}.scopeinfo .hint{margin:10px 0}.scopegrid .scroll{margin-bottom:0}#scopeComparison{margin-top:15px}\n @media(max-width:1000px){.scopegrid{grid-template-columns:1fr;gap:0}}\n @media(max-width:850px){.grid{display:flex;flex-direction:column}.grid>div:last-child{display:contents}.grid .flow{order:-3}.grid .metrics{order:-2;margin:0}.grid>.panel{order:-1}.grid{gap:10px}}\n @media(max-width:560px){.pick{margin-bottom:11px}#scopeComparison>.row{flex-wrap:wrap}}\n\n:host{display:block;background:transparent}main{width:100%}.top{min-height:46px}.top nav{order:0;width:auto}.top nav button{height:46px;background:none}.top{width:100%;border-bottom:1px solid var(--line);justify-content:space-between}\n#apply,#inspect{background:#00796b;color:#fff;border:none}.go{margin:16px 0 0;display:flex;gap:9px;flex-wrap:wrap}.go button{width:auto}\n#apply{background:#a2f0d8;color:#0f2e3a}#apply:hover{background:white}.go small{align-self:center}.twin{display:grid;gap:12px;grid-template-columns:1fr 1fr;margin-top:8px}\ninput[type=number]{width:100%;border:1px solid var(--line);border-radius:7px;padding:8px;margin:5px 0;font-size:15px}#jobs{margin:13px 0 0;color:var(--a);font-weight:600}\n#channels{margin-top:15px}.chain{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:13px 0}.chain div{padding:12px 15px;border-left:3px solid var(--a);background:#f3f7f7}.chain b{display:block;font-size:20px}.chain .late{border-left-color:#c9511c}\n@media(max-width:730px){.top{justify-content:flex-start;padding:4px 0;gap:5px}.top nav{gap:6px}.top nav button{font-size:12px;padding:0 4px;height:36px}.top button{font-size:12px;padding:6px}.chain{grid-template-columns:1fr}.chain div{padding:9px 14px}.chain b{font-size:17px}}\n\u003c/style>\u003cmain>\u003cdiv class=\"top\">\u003cnav aria-label=\"供應情境\">\u003cbutton data-tab=\"sim\" class=\"on\">情境試算\u003c/button>\u003cbutton data-tab=\"research\">證據核對\u003c/button>\u003cbutton data-tab=\"basis\">計算方法\u003c/button>\u003c/nav>\u003cbutton id=\"importer\">匯入 3D 情境\u003c/button>\u003cinput id=\"file\" type=\"file\" accept=\".json,application/json\">\u003c/div>\n\u003cdiv class=\"row heading\">\u003cdiv>\u003ch1>供應出問題，機房要多墊多少？\u003c/h1>\u003cp>GB200 成本權重 · 合約校準與情境估算分列 · 美元計價\u003c/p>\u003c/div>\n\u003cdiv class=\"seg\">\u003cbutton data-mw=\"200\" class=\"on\">200 MW 合約尺度\u003c/button>\u003cbutton data-mw=\"1000\">1 GW 放大案\u003c/button>\u003c/div>\u003c/div>\n\u003cp id=\"fileState\" aria-live=\"polite\">\u003c/p>\n\u003csection id=\"sim\">\n\u003cdiv class=\"pick\">\u003cbutton data-case=\"0\">原案\u003c/button>\u003cbutton data-case=\"1\">HBM 漲兩成\u003c/button>\u003cbutton data-case=\"2\">固定採購價\u003c/button>\u003cbutton data-case=\"3\">冷卻晚兩月\u003c/button>\u003cbutton data-case=\"4\">供需同時承壓\u003c/button>\u003cbutton data-case=\"5\">應用商斷款\u003c/button>\u003cbutton id=\"reset\" class=\"reset\">還原 3D 基準\u003c/button>\u003c/div>\n\u003cdiv class=\"grid\">\u003cdiv class=\"panel\">\u003cdiv class=\"row\">\u003ch2>供應假設\u003c/h2>\u003cspan class=\"micro\" id=\"tag\">GB200\u003c/span>\u003c/div>\n\u003cselect id=\"part\" aria-label=\"3D 成本節點\">\u003c/select>\n\u003cdiv id=\"trail\" class=\"raw\">\u003c/div>\n\u003cdiv class=\"ctrls\">\n\u003cdiv class=\"ctrl\">\u003cdiv class=\"row\">\u003clabel for=\"price\">零件價格變動\u003c/label>\u003coutput id=\"oprice\">\u003c/output>\u003c/div>\u003cinput type=\"range\" id=\"price\" min=\"-50\" max=\"100\" step=\"1\">\u003cp>只調整選取的成本節點。\u003c/p>\u003c/div>\n\u003cdiv class=\"ctrl\">\u003cdiv class=\"row\">\u003clabel for=\"pass\">轉嫁到機房\u003c/label>\u003coutput id=\"opass\">\u003c/output>\u003c/div>\u003cinput type=\"range\" id=\"pass\" min=\"0\" max=\"100\">\u003cp>0% 代表原採購價不變。\u003c/p>\u003c/div>\n\u003cdiv class=\"ctrl\">\u003cdiv class=\"row\">\u003clabel for=\"ready\">如期可用組數占比\u003c/label>\u003coutput id=\"oready\">\u003c/output>\u003c/div>\u003cinput type=\"range\" id=\"ready\" min=\"0\" max=\"100\">\u003cp>按完整批次驗收，與漲價分開。\u003c/p>\u003c/div>\n\u003cdiv class=\"ctrl\">\u003cdiv class=\"row\">\u003clabel for=\"delay\">受限批次晚驗收\u003c/label>\u003coutput id=\"odelay\">\u003c/output>\u003c/div>\u003cinput type=\"range\" id=\"delay\" min=\"0\" max=\"12\">\u003cp>設備照原排程付款。\u003c/p>\u003c/div>\n\u003c/div>\n\u003cdiv class=\"sep\">\u003c/div>\u003clabel for=\"stress\">\u003cb>下游客戶及墊款\u003c/b>\u003c/label>\u003cselect id=\"stress\">\u003coption value=\"0\">基準需求，按約付清\u003c/option>\u003coption value=\"1\">新增客戶減半，按約付清\u003c/option>\u003coption value=\"2\">新增客戶減半，限制墊款\u003c/option>\u003coption value=\"3\">應用商降價，兩層限額\u003c/option>\u003c/select>\n \u003cdetails style=\"margin-top:15px\">\u003csummary>換算可售工作量\u003c/summary>\u003cdiv class=\"twin\">\u003clabel>每 MW 每秒件數\u003cinput id=\"taskRate\" type=\"number\" min=\"0\" max=\"100000\" value=\"0\" step=\"any\">\u003c/label>\u003clabel>工作驗收率 %\u003cinput id=\"acceptPct\" type=\"number\" min=\"0\" max=\"100\" value=\"100\" step=\"any\">\u003c/label>\u003c/div>\n \u003cp class=\"note\">填入自測的每滿載推論 MW 每秒嘗試件數。填 0 沿用卡速估算。此處的工作驗收率與機房驗收分開。\u003c/p>\u003c/details>\u003cdiv id=\"jobs\">\u003c/div>\n\u003cdiv class=\"hint\" id=\"config\">\u003c/div>\u003c/div>\n\u003cdiv>\u003cdiv class=\"flow\">\u003cdiv class=\"row\">\u003ch2 id=\"flowTitle\">\u003c/h2>\u003csmall>變動額相對財務原案\u003c/small>\u003c/div>\u003cdiv class=\"rail\" id=\"rail\">\u003c/div>\u003cdiv class=\"verdict\" id=\"verdict\" aria-live=\"polite\">\u003c/div>\u003cdiv class=\"go\">\u003cbutton id=\"apply\">帶入逐月金流 →\u003c/button>\u003csmall>依綜合情境重算，取代目前主圖假設\u003c/small>\u003c/div>\u003c/div>\n\u003cdiv id=\"metrics\" class=\"metrics\">\u003c/div>\n\u003cdiv class=\"panel\">\u003cdiv class=\"row\">\u003ch2>成本、交期和需求分開看\u003c/h2>\u003cbutton data-tab=\"basis\" class=\"tiny\">怎麼算\u003c/button>\u003c/div>\u003cdiv id=\"cases\">\u003c/div>\n\u003cp class=\"note\">每列都從相同規模的原案重跑。綜合情境含上方所有變動，各列結果不可相加。股本缺口以維持最低現金為準。\u003c/p>\u003c/div>\n\u003c/div>\u003c/div>\n\u003cdiv class=\"panel\" id=\"channels\">\u003ch2>誰先收不到錢？\u003c/h2>\u003cdiv id=\"chain\" class=\"chain\">\u003c/div>\u003cp class=\"note\">前兩層按實付試算。股東若停止加碼，機房的支付缺口另算，不指定哪位債權人承擔損失。\u003c/p>\u003c/div>\n \u003cdiv class=\"panel\" id=\"scopeComparison\">\u003c/div>\u003cdiv class=\"panel\" id=\"conditions\">\u003cdiv class=\"row\">\u003ch2>設備先付款，驗收後才開始計租\u003c/h2>\u003csmall>自開工月起算\u003c/small>\u003c/div>\u003cdiv id=\"time\" class=\"timeline\">\u003c/div>\u003cp id=\"limitNote\" class=\"note\">\u003c/p>\u003c/div>\n\u003cdiv class=\"two\">\u003cdiv class=\"panel\">\u003ch2>3D 成本怎麼接到合約？\u003c/h2>\u003cdiv id=\"alignment\">\u003c/div>\u003c/div>\u003cdiv class=\"panel\">\u003cdiv class=\"row\">\u003ch2 id=\"coTitle\">供應商證據\u003c/h2>\u003cbutton class=\"tiny\" data-tab=\"research\">核對證據\u003c/button>\u003c/div>\u003cp class=\"note\">依該節點列出，沒有把市場占比當成專案採購比。\u003c/p>\u003cdiv id=\"coRows\">\u003c/div>\u003c/div>\u003c/div>\n\u003c/section>\n\u003csection id=\"research\" hidden>\u003cdiv class=\"panel\">\u003ch2>公司整體現金能支應多少擴建？\u003c/h2>\u003cp class=\"note\">2026 年 7 至 9 月 · 美元 · 營運現金流除以現金資本支出。請勿把公司餘額直接代入機房可用資金。\u003c/p>\u003cdiv id=\"cash\">\u003c/div>\u003c/div>\n\u003cdiv class=\"two\">\u003cdiv class=\"panel\">\u003ch2>Childress · 事件及合約原文\u003c/h2>\u003cp class=\"note\">日曆事件與模擬月序分列。融資解託不代表設備通過驗收。\u003c/p>\u003cdiv id=\"deals\">\u003c/div>\u003c/div>\u003cdiv class=\"panel\">\u003ch2>供應商證據怎麼用？\u003c/h2>\u003cdiv id=\"mismatch\">\u003c/div>\u003cdiv class=\"sep\">\u003c/div>\u003ch2>現金流核對重點\u003c/h2>\u003cdiv id=\"watch\">\u003c/div>\u003c/div>\u003c/div>\u003c/section>\n\u003csection id=\"basis\" hidden>\u003cdiv class=\"panel guidance\">\u003ch2>一套財務帳，兩組外部資料\u003c/h2>\u003cdiv id=\"guide\">\u003c/div>\u003c/div>\u003c/section>\n\u003c/main>\n");
 const siteRoot='https://ceo-peng.github.io/ai-economics/';
 function creditTest(a){
  const end=a.rows.find(x=>x.acc+a.p.eq < -eps);
@@ -938,8 +1166,17 @@ function creditNote(){
   '<p>假設股本額度可隨時提用，且事前不分配股利。逐月把股本上限加上累計股前現金流。低於零才出現支付缺口，不指定哪一位債權人先受損。</p><p>主圖仍按股東補足、合約繼續執行估算。未模擬實際停工或破產清算。</p>','funding')
  };
 }
+function projectVersion(q){
+ if(!q.advanced)return 1;
+ return q.slip1||q.slip2||q.slip3||q.slip4||q.taskRate||q.acceptPct!==100?3:q.advanced?2:1;
+}
+function applySupply(q){
+ pause();p={...q};scene=-1;month=run(p,false).peakM;period='sum';view='needs';chart='need';$('old').value='';
+ quick();pageTo('project');recalc(true);
+}
 function stateLink(){
- const h=new URLSearchParams({v:p.advanced?'2':'1',page});
+ if(page==='supply')return siteRoot+'#'+supplyUI.share();
+ const h=new URLSearchParams({v:String(projectVersion(p)),page});
  function changes(obj,ref,prefix){
   for(const key of Object.keys(ref))if(obj[key]!==ref[key])h.set(prefix+key,String(obj[key]));
  }
@@ -956,7 +1193,7 @@ function loadState(){
  try{
   if(location.hash.length>5000)throw Error();
   const h=new URLSearchParams(location.hash.slice(1));
-  if(!['1','2'].includes(h.get('v')))throw Error();
+  if(!['1','2','3'].includes(h.get('v')))throw Error();
   const number=(key,fallback,lo,hi,int=false)=>{
    if(!h.has(key))return fallback;
    const v=Number(h.get(key));
@@ -964,16 +1201,17 @@ function loadState(){
    return v;
   };
   const item=(k,options,def)=>options.includes(h.get(k))?h.get(k):def;
-  const target=item('page',['project','cw','facts'],'project');
+  const target=item('page',['project','cw','facts','supply'],'project');
+  if(target==='supply'){supplyUI.load(h);pageTo('supply');return}
   if(target==='project'){
-   const q=initial(h.get('mw')==='1000'?1000:200,0,+h.get('v'));
+   const q=initial(h.get('mw')==='1000'?1000:200,0,h.get('v')==='1'?1:2);
    for(const [,,fields] of groups)for(const [k,,min,max,step,scale] of fields){
     const opt=Array.isArray(min);
     q[k]=number('p.'+k,q[k],opt?0:scale?min*q.mw/1000:min,opt?min.length-1:(scale?max*q.mw/1000:max),opt||step===1);
    }
    const lq={sale:number('l.sale',25,0,100),back:number('l.back',100,0,100)};
    const m=number('m',16,1,300,true),id=number('scenario',-1,0,scenarios.length-1,true);
-   const expected=id>=0?{...initial(q.mw,0,+h.get('v')),...scenarios[id][2]}:null;
+   const expected=id>=0?{...initial(q.mw,0,h.get('v')==='1'?1:2),...scenarios[id][2]}:null;
    if(id===7)expected.cloudcap=20*q.mw/1000;
    scene=expected&&Object.keys(q).every(k=>Math.abs(q[k]-expected[k])<1e-8)?id:-1;
    p=q;liquid=lq;month=m;view=item('view',['needs','default','ledger','users','credit','decision'],'needs');
@@ -993,7 +1231,7 @@ function loadState(){
 }
 $('share').onclick=()=>{
  const url=stateLink();
- modal('分享目前情境','<p>網址會包含本頁的數字假設。收到網址的人可以重現試算。請勿放入機密數字。</p><input type="text" id="shareUrl" class="wide" aria-label="情境網址" readonly><button id="copyLink" class="solid mt">複製網址</button>','share');
+ modal('分享目前情境',(page==='supply'&&supplyUI.isImported()?'<p>匯入的原始檔留在本機。此網址只會開啟套用後的金流模擬，不能還原自訂設備清單。</p>':'')+'<p>網址會包含本頁的數字假設。收到網址的人可以重現試算。請勿放入機密數字。</p><input type="text" id="shareUrl" class="wide" aria-label="情境網址" readonly><button id="copyLink" class="solid mt">複製網址</button>','share');
  $('shareUrl').value=url;
  $('copyLink').onclick=async()=>{
   try{await navigator.clipboard.writeText(url);$('copyLink').textContent='已複製情境網址'}
