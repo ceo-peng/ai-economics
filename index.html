@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><meta name="description" content="從終端付費到設備還款，逐月試算 AI 機房的股本與融資缺口。"><title>PENG · AI 算力金流模擬器</title><style>*{box-sizing:border-box}
+:root{--ink:#162f3b;--gray:#57707b;--line:#dbe3e5;--green:#00796b;--mint:#ddf5ed;--red:#bc482d;--orange:#ffac72;--bg:#f3f6f6;--navy:#0f2632;--round:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.56 "Segoe UI","Microsoft JhengHei",Arial,sans-serif;font-variant-numeric:tabular-nums}
+button,a,input,select{font:inherit;color:inherit;accent-color:var(--green)}button,select,input[type=range],summary{cursor:pointer}button{border:0;background:transparent;padding:0;display:inline-flex;justify-content:center;align-items:center;gap:7px;white-space:nowrap;font-weight:600;font-size:14px;transition:background .15s,border-color .15s,color .15s}button:hover,a:hover{color:var(--green)}a{color:var(--green);text-underline-offset:3px;text-decoration-thickness:1px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #458af2;outline-offset:3px}h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,2.3vw,35px);letter-spacing:-.8px;line-height:1.26;font-weight:730}h2,h3{font-size:18px;display:flex;align-items:center;gap:9px;line-height:1.45}h3{font-size:16px}p{color:var(--gray)}.small,small{font-size:13px;color:var(--gray);line-height:1.6}.tiny{font-size:12px;color:var(--gray)}.num{font-family:"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}.neg{color:var(--red)!important}.pos{color:var(--green)!important}.wrap{width:min(1392px,94%);margin:auto}header{background:#fff;border-bottom:1px solid var(--line)}.bar,.row,.brand,nav,.actions,.seg,.scenarios,.heading,.subtabs{display:flex;align-items:center}.bar,.heading,.row{justify-content:space-between;gap:12px}.bar{min-height:67px}.brand{gap:9px}.brand b{font-size:21px;letter-spacing:.5px}.brand span{color:var(--gray);border-left:1px solid var(--line);padding-left:12px;letter-spacing:1.5px;font-weight:700;font-size:12px}nav{align-self:stretch;gap:30px}nav button,.subtabs button{height:100%;border-bottom:3px solid transparent;padding:3px 2px 0;color:var(--gray);font-size:15px}nav button.active,.subtabs button.active{color:var(--green);border-color:var(--green)}.actions{gap:14px}.ghost,.solid,.outline{padding:8px 14px;border-radius:9px}.ghost{color:var(--gray);padding-inline:6px}.ghost:hover{background:var(--bg)}.solid{background:var(--ink);color:white}.solid:hover{background:#096e64;color:white}.outline{border:1px solid #c9d8db;color:var(--green);background:#fff}.outline:hover,.choice:hover{background:#f1fbf8;border-color:#85cabb}.wide{width:100%}.link{color:var(--green);font-size:13px}.link:hover{text-decoration:underline}i{display:inline-flex;flex:none}i svg{width:18px;height:18px}.heading{margin:28px 0 20px}.heading p{margin-top:6px;font-size:14px}.seg{gap:3px;background:#e5ebed;padding:4px;border-radius:10px}.seg button{color:var(--gray);padding:6px 14px;border-radius:7px;font-size:13px}.seg .active{background:#fff;color:var(--ink);box-shadow:0 1px 4px #162f3b1a}.scenarios{margin:0 0 17px;gap:9px;flex-wrap:wrap}.choice{padding:8px 16px;border-radius:25px;background:#fff;color:#375460;border:1px solid #d4dfe1;font-size:14px;gap:8px}.choice.active{background:var(--green);border-color:var(--green);color:white}.choice i svg{width:17px;height:17px}.desk{display:grid;grid-template-columns:minmax(265px,22%) minmax(0,1fr);gap:18px;align-items:start}.canvas{min-width:0;display:grid;gap:15px}.panel{border-radius:var(--round);background:white;border:1px solid var(--line);box-shadow:0 2px 5px #172f3904;min-width:0}.controls{padding:19px 20px 20px}.controls h2 i{color:var(--green)}.rule{height:1px;background:var(--line);margin:17px 0}.control{margin:15px 0}.control .row{font-size:14px;font-weight:600;gap:5px}.control output{color:var(--green);font-weight:700;font-size:15px;white-space:nowrap}.control small{font-size:12px}.control .limits{display:flex;justify-content:space-between;color:#657c86;font-size:11px;line-height:1.25}input[type=range]{--fill:var(--green);--empty:#e2e9ea;display:block;width:100%;height:22px;margin:4px 0 0;appearance:none;border:0;background:transparent}input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--fill) var(--v),var(--empty) var(--v));height:5px;border-radius:9px}input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;background:white;border:2.5px solid var(--fill);height:15px;width:15px;border-radius:50%;margin-top:-5px;box-shadow:0 1px 3px #1e535028}input[type=range]::-moz-range-track{height:5px;background:var(--empty)}input[type=range]::-moz-range-progress{background:var(--fill);height:5px}input[type=range]::-moz-range-thumb{border:2px solid var(--fill);background:white;border-radius:50%}
+select,input[type=number]{background:white;border:1px solid #ccdadd;border-radius:8px;padding:7px 9px;min-width:0;font-size:14px}select{margin-top:6px;width:100%}.toggle{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600;cursor:pointer}.toggle input{width:17px;height:17px;margin:0}.hint{background:#edf7f4;border-radius:10px;color:#255749;font-size:13px;padding:10px 13px}.hint.warning{color:#983b26;background:#fff1e8}
+.map{background:radial-gradient(ellipse at 52% 42%,#173d47 0%,transparent 50%),#0e2532;border-radius:var(--round);position:relative;color:#fff;overflow:hidden;isolation:isolate}.map:before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#a0cdd51c .8px,transparent 1px);background-size:15px 15px;mask-image:linear-gradient(transparent,#000 25%,#000 76%,transparent);z-index:-1}.mapHead{padding:15px 22px 0}.mapHead h2{font-size:17px}.signal{height:8px;width:8px;background:#6dedd1;border-radius:50%;box-shadow:0 0 10px #6dedd166}#mapMonth{font-size:13px;font-weight:400;color:#a6c5cd}.dark{background:#081c288c;padding:3px}.dark button{font-size:13px;padding:5px 13px;color:#c0d4dc}.dark .active,.dark button:hover{color:white;background:#325362}#network{width:100%;max-width:1120px;margin:0 auto}#network>svg{width:100%;display:block;overflow:visible}#network g[role=button]{cursor:pointer;outline:none}#network g[role=button]:hover .box,#network g[role=button]:focus .box{stroke:#9bf2e3;stroke-width:2}.playbar{display:flex;gap:15px;align-items:center;padding:10px 21px 13px;background:#091f2b;border-top:1px solid #254451}.playbar button{color:#e1f5f4}#play{border-radius:50%;width:31px;height:31px;color:#0c3340;background:#8de6d1;flex:none}#mRead{font-size:18px;width:44px}.track{flex:1}.track input{--fill:#65dfc7;--empty:#345362;margin:0}.track input::-webkit-slider-thumb{width:14px;height:14px;margin-top:-4.5px;border:2px solid #74e9d0}#ticks{display:flex;justify-content:space-between;font-size:11px;line-height:1;color:#a8c4cb}#peak{border:1px solid #43616e;font-size:12px;border-radius:7px;padding:5px 9px}#peak:hover{background:#194558}.outcome{overflow:hidden}#insight{display:flex;align-items:center;gap:10px;padding:12px 21px;background:#e6f4ef;color:#205747;font-size:14px;font-weight:600}#insight.warn{color:#8f3c27;background:#fff0e6}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:17px 0}.stat{padding:0 22px;border-left:1px solid var(--line);min-width:0}.stat:first-child{border-left:0}.stat>div:first-child{font-size:14px;font-weight:600;color:var(--gray)}.stat strong{font-weight:650;font-size:clamp(24px,2vw,32px);letter-spacing:-.6px;line-height:1.42;display:block}.stat small{display:block;font-size:12px}.lower{margin-top:18px;overflow:hidden}.lowerHead{padding:0 23px;border-bottom:1px solid var(--line)}.subtabs{gap:26px;height:55px}#check{color:var(--green);font-size:12px;display:flex;gap:6px;align-items:center}#content{padding:22px 24px}.split{display:grid;grid-template-columns:1.8fr 1fr;gap:30px}.even{grid-template-columns:1fr 1fr}.split>*{min-width:0}.list{width:100%;margin-top:10px}.list .row{border-bottom:1px solid #e7eded;font-size:14px;padding:8px 0}.list .row:last-child{border:0}.list .row span{color:var(--gray)}.list .row b{text-align:right}.chart{width:100%;display:block;cursor:crosshair}.charthead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.charthead select{width:auto;margin:0}.barrow{margin-top:17px}.barrow .row{font-size:14px}.barrow div.strip,.stack{border-radius:5px;height:10px;overflow:hidden;margin-top:7px;background:#edf1f2;display:flex}.strip span,.stack span{display:block;height:100%}.stack{height:28px}.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--gray);margin:12px 0}.legend span{display:inline-flex;gap:6px;align-items:center}.legend span:before{content:"";background:var(--cl);width:10px;height:10px;border-radius:2px}.scroll{overflow:auto;max-height:480px}table{width:100%;border-collapse:separate;border-spacing:0;white-space:nowrap;text-align:right;font-size:14px}td,th{padding:9px 12px;border-bottom:1px solid #e4ebec}th{font-weight:600;background:#f0f5f5;position:sticky;top:0;z-index:1;color:var(--gray)}td:first-child,th:first-child{text-align:left}tr.active td{background:#e0f3ee;color:#036052;font-weight:600}tr[data-row]{cursor:pointer}tr[data-row]:hover td{background:#f0faf8}details{border-top:1px solid var(--line);padding:14px 0}details p{font-size:14px;margin-top:10px}summary{font-weight:600}dialog{color:var(--ink);background:#fff;max-width:min(92vw,680px);width:680px;max-height:89vh;padding:0;border:0;border-radius:18px;box-shadow:0 18px 64px #061c3350}dialog::backdrop{background:#091f2d88;backdrop-filter:blur(3px)}body:has(dialog[open]){overflow:hidden}.dialogHead{padding:16px 23px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:2}.dialogHead h2{font-size:20px}#body{padding:19px 24px 23px}#body p{font-size:14px;margin:6px 0 13px}.edit{display:grid;grid-template-columns:1fr 1fr;gap:12px 22px;margin:14px 0}.edit label{font-size:13px;color:var(--gray);display:block}.edit input,.edit select{margin-top:3px;width:100%;font-size:15px;color:var(--ink);font-weight:600}.apply{position:sticky;bottom:0;padding-top:14px;background:white;border-top:1px solid var(--line)}.chunk{padding:22px 24px;margin-bottom:17px}.eyebrow{font:700 12px/1.4 "Segoe UI",sans-serif;letter-spacing:1.5px;color:var(--green);margin:0 0 7px}.cwgrid{display:grid;grid-template-columns:1fr 1.15fr;gap:18px}.cwgrid .control{margin:20px 0}.rail{display:grid;gap:15px;grid-template-columns:1fr 1fr;margin:16px 0}.fact{border:1px solid var(--line);border-radius:13px;padding:16px 18px}.tag{font-size:12px;color:#086857;background:#def3ec;border-radius:5px;padding:3px 7px;white-space:nowrap}.fact p{font-size:14px;margin:9px 0}.fact .amount{font-size:23px;line-height:1.3;letter-spacing:-.5px}.fact a{font-size:13px}.rail .fact{margin:0}.note{margin:12px 0;color:var(--gray);font-size:13px}.call{border-radius:12px;background:var(--navy);color:white;padding:20px}.call .small{color:#b1d2d7}.call strong{display:block;font-size:32px;color:#7eead1;line-height:1.45}.call .bad{color:#ffaf89}.mt{margin-top:18px}.nowrap{white-space:nowrap}footer{display:flex;justify-content:space-between;gap:16px;font-size:12px;margin:20px 0 28px;color:var(--gray);flex-wrap:wrap}
+@media(min-width:1600px){.wrap{max-width:1450px}}
+@media(max-width:1140px){.wrap{width:95%}.desk{gap:13px;grid-template-columns:248px minmax(0,1fr)}.controls{padding:16px}.stat{padding:0 15px}.choice{font-size:13px;padding:8px 12px}nav{gap:20px}.actions{gap:7px}.brand span{display:none}.subtabs{gap:17px}.split{gap:19px}.scenarios{gap:7px}.heading{margin-top:21px}.mapHead{padding:14px 16px 4px}.mapHead h2{font-size:16px}}
+@media(max-width:950px){.desk{display:flex;flex-direction:column}.desk>*{width:100%}.canvas{order:-1}#quick{display:grid;grid-template-columns:1fr 1fr;column-gap:26px}#quick .rule{display:none}#quick .control{margin:9px 0}.controls>.rule{display:none}.controls>.wide{margin:14px 0}.split,.cwgrid{grid-template-columns:1fr}.bar{flex-wrap:wrap;gap:0;padding-top:10px}.brand span{display:block}nav{order:3;width:100%;height:49px;justify-content:center;gap:8vw}.heading{align-items:flex-start;flex-wrap:wrap;margin-bottom:15px}.heading .seg{margin-left:auto}.choice{padding:7px 11px}.actions{margin-left:auto}.cwgrid{gap:0}.lowerHead{flex-wrap:wrap;gap:7px}#check{padding-bottom:6px}}
+@media(max-width:660px){.wrap{width:94%}.heading{gap:10px}.heading p{font-size:12px}.heading .seg{margin:0}.brand{gap:5px}.brand svg{width:25px}.brand span{display:none}.brand b{font-size:19px}nav{gap:0;justify-content:space-between;height:47px}nav button,.subtabs button{font-size:13px}.actions button{font-size:12px}.actions .solid{padding:7px 10px}.scenarios{gap:6px}.choice{font-size:12px;padding:6px 10px;gap:4px}.scenarios i{display:none}.mapHead{padding:13px 12px 3px;gap:4px}.mapHead h2{font-size:14px;gap:6px}#mapMonth{font-size:11px}.dark button{font-size:12px;padding:4px 8px}.playbar{gap:7px;padding:9px 11px}.playbar #mRead{font-size:14px;width:34px}#peak{font-size:11px;padding:4px 5px}.metrics{padding:12px 0;grid-template-columns:1fr}.stat{border:0;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:0 10px;padding:8px 15px}.stat+.stat{border-top:1px solid #e6eded}.stat strong{font-size:21px;text-align:right;grid-column:2;grid-row:1/3}.stat>div:first-child{font-size:13px}.stat small{font-size:11px}#insight{padding:11px 13px;font-size:13px}.lowerHead{padding:0 12px}.subtabs{width:100%;gap:0;justify-content:space-between;height:46px}.subtabs button{font-size:12px}#content,.chunk{padding:16px}.rail{grid-template-columns:1fr}.chunk .row{flex-wrap:wrap}#quick,.edit{grid-template-columns:1fr}.edit{gap:9px}.edit label{display:flex;justify-content:space-between;gap:5px;align-items:center}.edit input,.edit select{width:40%;font-size:16px}#body{padding:16px}.seg button{font-size:12px;padding:5px 9px}.charthead h3{font-size:14px}footer{gap:6px}h2{font-size:16px}.control{margin-top:13px}.list .row{font-size:13px}.charthead select{font-size:13px}.apply .small{font-size:12px}td,th{font-size:13px;padding:7px 8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.moving{display:none}}
+.moments{display:flex;align-items:center;justify-content:space-between;padding:13px 20px;gap:16px}.moments>.outline{font-size:13px;padding:7px 12px;flex:none}#moments{display:flex;align-items:center;justify-content:space-around;flex:1;gap:8px}#moments button{text-align:left;flex-direction:column;align-items:start;gap:0;font-size:12px;color:var(--gray)}#moments button span{font-size:15px;font-weight:700;color:var(--green)}#moments button:hover span{text-decoration:underline}#moments button.active span{background:var(--green);color:white;border-radius:5px;padding:0 6px}.canvas{grid-template-rows:auto auto 1fr;align-self:stretch}.controls{align-self:stretch}.controls #old{margin-bottom:2px}.control .row output{max-width:unset}
+@media(min-width:951px){.controls .control{margin:13px 0}.mapHead{padding-top:13px}.map{align-self:start}.moments{min-height:74px}.controls{display:flex;flex-direction:column}.controls>.wide{margin-top:auto}}
+@media(max-width:950px){.moments{padding:10px 12px}}
+@media(max-width:620px){.moments{gap:8px;flex-wrap:wrap}.moments>.outline{padding:6px;width:100%}.mapHead h2{white-space:nowrap}.mapHead{padding:10px 10px 2px}.dark button{padding:4px 7px}.canvas{gap:12px}.moments #moments button{font-size:11px}.moments #moments{gap:10px;justify-content:space-around}.moments #moments button span{font-size:13px}#mapMonth{font-size:10.5px}.choice{padding:7px 10px}.actions .solid{font-size:12px}}
+@media(max-width:370px){.mapHead h2{font-size:13px}.dark button{font-size:11px;padding:4px 5px}.signal{display:none}#mapMonth{font-size:10px}.subtabs{gap:3px}.subtabs button{font-size:11px}.choice{padding:6px 7px}}
+
+
+.canvas{grid-template-rows:auto auto auto 1fr;gap:12px}
+#funding{padding:12px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:13px;color:#465e67}
+#funding span:first-child{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--ink)}
+#funding .link{margin-left:auto}
+#shareUrl{font-size:14px;border:1px solid var(--line);border-radius:8px;padding:10px}
+@media (max-width:1140px){.actions{gap:4px}.actions button{font-size:13px}.actions #manual span{display:none}}
+@media (max-width:950px){.actions #manual span{display:inline}}
+@media (max-width:495px){.actions #manual span{display:none}.actions{gap:2px}.actions button{font-size:12px}.actions .solid{padding:6px}.brand{gap:3px}.brand b{font-size:16px}.brand svg{width:22px}#funding{padding:11px}}
+</style></head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><path fill="#0d786c" d="M2 10 18 1l16 9-16 9z"/><path fill="#17b498" d="M2 16l16 9 16-9v6l-16 9-16-9z"/><path fill="#172f39" d="M2 26l16 9 16-9v-2l-16 8-16-8z"/></svg><b>PENG</b><span>AI ECONOMICS</span></div>
+<nav id="tabs" aria-label="工作區"><button data-tab="project" class="active">金流模擬</button><button data-tab="cw">CoreWeave 壓力測試</button><button data-tab="facts">公開交易</button></nav>
+<div class="actions"><button class="ghost" id="manual"><i data-i="book"></i><span>計算依據</span></button><button class="ghost" id="share">分享情境</button><button class="solid" id="export"><i data-i="down"></i>匯出 CSV</button></div>
+</div></header>
+<main class="wrap">
+<section id="project">
+<div class="heading"><div><h1>誰在替 AI 算力墊錢？</h1><p id="scope"></p></div>
+<div class="seg" id="scale"><button data-mw="200">200 MW 合約尺度</button><button data-mw="1000">1 GW 放大試算</button></div></div>
+<div class="scenarios" id="scenes"></div>
+<div class="desk">
+<aside class="panel controls">
+<div class="row"><h2><i data-i="sliders"></i>調整條件</h2><button class="link" id="reset"><i data-i="reset"></i>還原</button></div>
+<div id="quick"></div>
+<button id="expand" class="outline wide">所有合約與成本假設 <i data-i="arrow"></i></button>
+<div class="rule"></div>
+<label class="small" for="old">1 GW 研究原案 · 另組假設</label>
+<select id="old"><option value="">選擇原始情境</option><option value="1">研究基準 · 36 月尾款</option><option value="2">研究樂觀 · 36 月尾款</option><option value="3">研究壓力 · 36 月尾款</option></select>
+</aside>
+<div class="canvas">
+<div class="map">
+<div class="mapHead row"><h2><span class="signal"></span>錢往哪裡走 <span id="mapMonth"></span></h2><div id="period" class="seg dark"><button data-per="sum">累計</button><button data-per="month">單月</button><button data-per="all">全期</button></div></div>
+<div id="network"></div>
+<div class="playbar"><button id="play" aria-label="播放月份"></button><b id="mRead"></b><div class="track"><input type="range" id="time" min="1" max="78" value="16" aria-label="模擬月份"><div id="ticks"></div></div><button id="peak" title="跳到股本需求最高月">回到峰值</button></div>
+</div>
+<div class="panel outcome"><div id="insight" aria-live="polite"></div><div class="metrics" id="metrics"></div></div>
+<div id="funding" class="panel"></div><div class="panel moments"><div id="moments"></div><button class="outline" id="compare">誰受影響<i data-i="arrow"></i></button></div>
+</div></div>
+<div class="panel lower">
+<div class="row lowerHead"><div class="subtabs" id="subtabs"><button data-view="needs" class="active">資金缺口</button><button data-view="users">終端能付多少</button><button data-view="default">解約追索</button><button data-view="ledger">逐月對帳</button></div><span id="check"></span></div>
+<div id="content"></div></div>
+</section>
+<section id="cw" hidden></section><section id="facts" hidden></section>
+<footer><span>v1.1 &nbsp; PENG &nbsp; / &nbsp; AI ECONOMICS &nbsp; &nbsp; 2026.12.17</span><span>美元計價　B 為十億，M 為百萬　·　公開資料截至 2026 年第 3 季，另列已查證期後事項</span></footer>
+</main>
+<dialog id="modal"><div class="dialogHead row"><h2 id="modalTitle"></h2><button class="ghost" id="close" aria-label="關閉視窗"><i data-i="close"></i></button></div><div id="body"></div></dialog>
+<script>"use strict";
+// Amounts are USD billions. Inputs describe a pro forma project of p.mw IT MW.
+const total=(rows,key)=>rows.reduce((s,t)=>s+t[key],0),pos=x=>Math.max(0,x),eps=1e-8;
+const pv=(rows,k,h)=>rows.reduce((v,t,i)=>v+t[k]/(1+h)**(i/12),0);
+const scaled=['kit','site','value','notes','loan','reserve','eq','direct','hq','keep','users','appfixed','cloudfixed','cloudcap'];
+function resizeCase(p,mw){
+ const q={...p,mw};for(const k of scaled)q[k]=+(p[k]*mw/p.mw).toFixed(10);return q;
+}
+function initial(mw=200,old=0){
+ const a={mw:1000,kit:29,site:15,value:48.32099712,price:100,bill:100,pre:20,lead:3,lag:2,pay:1,grid:0,test:0,draw:0,
+  notes:10.5,loan:7.725,fixed:5.96,sofr:4,spread:2.25,hedge:old?0:100*1.5/1.545,swap:3.8,term:old?36:60,ball:old?45:0,roll:100,rr:8,
+  reserve:.5,eq:20,pue:1.15,use:70,idle:30,power:48,floor:85,capacity:9,direct:.965,hq:.15,keep:.18,life:5,repl:60,salvage:8,shell:60,tax:21,wacc:10,ke:15,
+  cards:400,speed:50,infer:60,eff:80,tokens:6000,tasks:100,users:29.4336,demand:100,mode:0,ticket:.99,seat:30,seats:4,api:.48,channel:5,variable:.06,cac:300,churn:2,appfixed:1,cloudfixed:2.6,cloudcap:12,limit:0,
+  hit:0,start:18,duration:6,recover:0,loss:0,spot:0};
+ if(old===2)Object.assign(a,{kit:28,site:14,price:122,lead:4,lag:1,sofr:3,rr:6,pue:1.1,use:85,power:40,direct:.82,life:6,salvage:20,shell:80});
+ if(old===3)Object.assign(a,{kit:31,site:16,price:85,bill:85,loss:5,lead:1,lag:3,grid:6,test:3,draw:2,sofr:7,roll:0,rr:12,pue:1.25,use:45,power:65,direct:1.08,life:3,salvage:3,shell:35});
+ if(old)a.users=capacity(a);
+ return resizeCase(a,mw);
+}
+function capacity(p){
+ return p.mw*p.cards*730*3600*p.speed*(p.eff/100)*(p.use/100)*(p.infer/100)/(p.tokens*p.tasks*1e6);
+}
+function roots(rows,k){
+ let last=-.95,a=pv(rows,k,last),out=[];
+ for(let i=1;i<=600;i++){
+  let next=-.95+i/100,b=pv(rows,k,next);
+  if(a*b<0 || b===0){
+   let l=last,r=next;
+   for(let j=0;j<40;j++){let mid=(l+r)/2;if(pv(rows,k,mid)*a>0)l=mid;else r=mid}
+   out.push((l+r)*50);
+  }
+  a=b;last=next;
+ }
+ return out;
+}
+function economics(p){
+ const cap=capacity(p),asks=p.users*p.demand/100,clients=Math.min(cap,asks),load=cap?clients/cap:0;
+ const busy=p.use/100*(1-p.infer/100+load*p.infer/100),avg=p.mw*(p.idle/100+busy*(1-p.idle/100))*p.pue;
+ const unit=p.mode?p.seat*p.seats:p.ticket*p.tasks,unitCost=p.variable*p.tasks+p.cac*p.churn/100,api=p.api*p.tasks;
+ const tariff=p.value*p.price/100*p.bill/100*(1-p.spot/100*(1-load));
+ return {cap,asks,clients,load,busy,avg,unit,unitCost,api,tariff};
+}
+function run(p,full=true){
+ const e=economics(p),tcv=e.tariff,loan=p.loan+p.notes,first=8+p.grid+p.test,last=first+9+59;
+ const float=((p.swap*p.hedge+p.sofr*(100-p.hedge))/100+p.spread)/100;
+ const recEnd=p.hit>0&&p.recover>0&&p.start<=last+p.lag?p.start+p.duration:0;
+ const n=Math.max(last+Math.max(1,p.lag),first+9+p.draw+p.term-1+(p.ball*p.roll>0?20:0),recEnd);
+ let rows=[],tranches=[],debt=0,esc=0,ar=0,adv=0,acc=0,peak=0,peakM=0,breach=0,book=0,cloud=0,app=0,backlog=0,delayed=0;
+ let tenantNeed=0,tenantM=0,appNeed=0,appM=0,miss=0,err=0,pc=k=>p[k]/100;
+ for(let j=0;j<4;j++){
+  const a=3*j;
+  tranches.push({id:j+1,begin:1+a,pre:8+a-p.lead,ship:6+a,paid:6+a+p.pay,grid:7+a+p.grid,live:first+a,draw:first+a+p.draw,end:first+a+59,due:first+a+p.draw+p.term-1});
+ }
+ const site=p.site;
+ for(let m=1;m<=n;m++){
+  let t={m,site:0,kit:0,hardware:0,powered:0,live:0,pre:0,offset:0,sales:0,restricted:0,release:0,borrow:0,interest:0,amort:0,roll:0,balloon:0,maint:0,refresh:0,dep:0,sale:0,gain:0,activeKit:0};
+  const prevCash=acc,prevCloud=cloud,prevApp=app,prevDebt=debt,prevEsc=esc;
+  for(const b of tranches){
+   const age=m-b.live,u=m-b.draw,wt=([.1,.15,.2,.25,.2,.1][m-b.begin]||0)/4;
+   t.site+=wt*site;
+   if(m===b.ship){t.kit+=p.kit/4;t.restricted+=p.notes/4}
+   if(m===b.paid)t.hardware+=p.kit/4;
+   if(m>=b.grid&&age<60)t.powered+=p.mw/4;
+   if(m===b.pre)t.pre+=tcv*pc('pre')/4;
+   if(age>=0&&age<60){
+    t.live+=p.mw/4;t.sales+=tcv/240;
+    if(age>=24)t.offset+=tcv*pc('pre')/144;
+    const life=p.life*12,z=age%life,cost=p.kit/4*(age>=life?pc('repl'):1);
+    if(age>0&&z===0)t.refresh+=cost;
+    t.maint+=p.keep/48;t.dep+=cost/life+site/960+p.keep/48*(age+1)/60;
+    if(age===59){
+     const sale=cost*pc('salvage')+site/4*pc('shell');
+     t.sale+=sale;t.gain+=sale-(cost*(1-(z+1)/life)+site/4*.75+p.keep/48*29.5);
+    }else if(u>=0)t.activeKit+=cost;
+   }
+   if(m>=b.ship&&u<0)t.interest+=p.notes/4*pc('fixed')/12;
+   if(u===0){t.release+=p.notes/4;t.borrow+=p.loan/4}
+   const tail=loan/4*pc('ball'),roll=tail*pc('roll');
+   if(u>=0&&u<p.term){
+    t.interest+=(p.notes*pc('fixed')+p.loan*float)/48*(1-(1-pc('ball'))*u/p.term);
+    t.amort+=loan/4*(1-pc('ball'))/p.term;
+    if(u===p.term-1){t.balloon+=tail;t.amort+=tail;t.roll+=roll}
+   }
+   if(u>=p.term&&u<p.term+20){t.amort+=roll/20;t.interest+=roll*(p.term+20-u)/20*pc('rr')/12}
+  }
+  const frac=t.live/p.mw;
+  t.users=frac*e.clients;t.external=t.users*e.unit/1000;t.appCost=t.external*pc('channel')+t.users*e.unitCost/1000+p.appfixed*frac/12;
+  t.api=e.api*t.users/1000;t.cloudCost=p.cloudfixed*frac/12;app+=t.external-t.appCost-t.api;t.app=app;
+  if(-app>appNeed+eps){appNeed=-app;appM=m}
+  t.invoice=t.sales-t.offset;
+  t.due=(p.lag?(rows[m-1-p.lag]?.invoice||0):t.invoice)*(1-pc('loss'));
+  t.bad=t.invoice*pc('loss');
+  t.cut=m>=p.start&&m<p.start+p.duration?t.due*pc('hit'):0;
+  t.bad+=t.cut*(1-pc('recover'));delayed+=t.cut*pc('recover');
+  t.cure=m===p.start+p.duration?delayed:0;delayed-=t.cure;
+  const due=t.due-t.cut+t.cure+backlog;
+  // Prepayments are underwritten even in the constrained collection scenario.
+  const funds=cloud+t.api-t.cloudCost-t.pre;
+  t.paid=p.limit?Math.min(due,pos(funds+p.cloudcap)):due;
+  backlog=pos(due-t.paid);t.unpaid=backlog;
+  if((backlog>eps||t.cut>eps||t.bad>eps)&&!miss)miss=m;
+  if(m===n&&backlog>0){t.bad+=backlog;backlog=0}
+  t.rent=t.paid+t.pre;cloud=funds-t.paid;t.cloud=cloud;
+  if(-cloud>tenantNeed+eps){tenantNeed=-cloud;tenantM=m}
+  ar+=t.invoice-t.bad-t.paid;t.ar=ar;adv+=t.pre-t.offset;t.adv=adv;
+  esc+=t.restricted-t.release;t.esc=esc;debt+=t.restricted+t.borrow+t.roll-t.amort;t.debt=debt;
+  t.draw=t.release+t.borrow+t.roll;
+  t.busy=t.live*e.busy;t.mwh=(t.powered*pc('idle')+t.busy*(1-pc('idle')))*p.pue*730;
+  t.power=(t.mwh*p.power+Math.max(t.mwh/730,t.powered*p.pue*pc('floor'))*1000*p.capacity)/1e9;
+  t.overhead=(t.powered*p.direct/p.mw+frac*p.hq)/12;
+  t.ebitda=t.sales-t.power-t.overhead-t.bad;t.ebit=t.ebitda-t.dep;
+  t.tax=pos(t.ebit-t.interest+t.gain)*pc('tax');t.ni=t.ebit-t.interest+t.gain-t.tax;
+  t.utax=pos(t.ebit+t.gain)*pc('tax');
+  t.cfo=t.rent-t.power-t.overhead-t.tax-t.interest;
+  t.capex=t.site+t.hardware+t.refresh+t.maint;
+  t.cfads=t.paid-t.power-t.overhead-t.tax-t.maint-t.refresh;
+  t.service=t.amort+t.interest;
+  t.project=t.rent-t.power-t.overhead-t.utax-t.capex+t.sale;
+  t.before=t.cfo-t.capex+t.sale+t.draw-t.amort;
+  acc+=t.before;t.acc=acc;t.need=pos((m===n?0:p.reserve)-acc);
+  if(t.need>peak+eps){peak=t.need;peakM=m}if(!breach&&t.need>p.eq+eps)breach=m;
+  book+=t.site+t.kit+t.maint+t.refresh-t.dep-t.sale+t.gain;t.book=book;
+  const systemCash=t.external+t.sale+t.restricted+t.borrow+t.roll-t.appCost-t.cloudCost-t.power-t.overhead-t.capex-t.tax-t.service;
+  t.diff=acc-prevCash+cloud-prevCloud+app-prevApp+esc-prevEsc-systemCash;
+  err=Math.max(err,Math.abs(t.diff),Math.abs(debt-prevDebt-t.restricted-t.borrow-t.roll+t.amort),pos(-ar),pos(-esc),pos(-debt));
+  rows.push(t);
+ }
+ let reserve=0,cash=0;
+ for(let i=n-1;i>=0;i--){const t=rows[i];t.hold=reserve;reserve=Math.max(p.reserve,reserve-t.before)}
+ for(let t of rows){
+  t.open=cash;cash+=t.before;t.equity=pos((t.m===n?0:p.reserve)-cash);cash+=t.equity;
+  t.dist=pos(cash-t.hold);cash-=t.dist;t.cash=cash;t.equityCF=t.dist-t.equity;
+  t.build=t.site+t.hardware;t.ops=t.power+t.overhead+t.tax+t.refresh+t.maint;t.inflow=t.draw+t.equity+t.rent+t.sale;t.outflow=t.build+t.ops+t.dist+t.service;
+  err=Math.max(err,Math.abs(t.open+t.inflow-t.outflow-t.cash));
+ }
+ const sum=k=>total(rows,k);
+ err=Math.max(err,...[book,esc,adv,debt,ar,cash,delayed,sum('sales')-sum('rent')-sum('bad'),sum('build')-p.kit-site,sum('equity')-peak,sum('ni')-sum('equityCF')].map(Math.abs));
+ const years=[];
+ for(let i=0;i<n;i+=12){
+  const slice=rows.slice(i,i+12),ds=total(slice,'service'),cfads=total(slice,'cfads');
+  years.push({year:i/12+1,slice,ds,cfads,dscr:ds>eps?cfads/ds:null});
+ }
+ const npv=pv(rows,'project',pc('wacc')),enpv=pv(rows,'equityCF',pc('ke'));
+ return {p,e,rows,years,n,tranches,peak,peakM,breach,tenantNeed,tenantM,appNeed,appM,miss,tcv,err,npv,enpv,sum,short:pos(peak-p.eq),irr:full?roots(rows,'project'):[],eirr:full?roots(rows,'equityCF'):[]};
+}
+function threshold(p){
+ // No feedback from assumed cash limit in this counterfactual.
+ if(p.limit)return null;
+ let l=0,h=500;
+ if(run({...p,price:h},false).npv<0)return null;
+ for(let i=0;i<30;i++){const mid=(l+h)/2;if(run({...p,price:mid},false).npv>=0)h=mid;else l=mid}
+ return h;
+}
+const maturity=[[2026,2.433,.580,.017],[2027,10.974,2.375,.361],[2028,5.479,2.591,.069],[2029,4.727,2.700,.071],[2030,4.247,2.628,.073],['其後',19.645,22.080,.231]];
+const cwBase={year:1,roll:70,cut:0,top:30,spread:200,newLease:0,resources:10};
+function cwRun(c){
+ const [year,d,op,fin]=maturity[c.year],q=c.year===0?1:4,renew=d*c.roll/100,
+ lost=3.661*q*c.top/100*c.cut/100,increment=renew*c.spread/10000*q/4,need=d-renew+op+fin+increment+lost+c.newLease;
+ return {year,d,op,fin,q,renew,lost,increment,need,balance:c.resources-need};
+}
+</script><script>const src={
+ sow:['https://www.sec.gov/Archives/edgar/data/1878848/000187884826000015/exhibit103-partnerstatem.htm','Microsoft SOW §3、表一'],
+ dell:['https://www.sec.gov/Archives/edgar/data/1878848/000187884826000015/exhibit105-nonxcancellab.htm','Dell 採購單 · 付款條款'],
+ order:['https://www.sec.gov/Archives/edgar/data/1878848/000187884825000081/iren-20250930.htm','IREN 10-Q · 期後事項'],
+ site:['https://www.sec.gov/Archives/edgar/data/1878848/000114036125040072/ef20058139_ex99-2.htm','IREN 簡報第 4、5 頁'],
+ fin:['https://www.sec.gov/Archives/edgar/data/1878848/000187884826000052/iren-20260630.htm','IREN 10-K · GPU Financing、Note 23'],
+ iq:['https://www.sec.gov/ixviewer/ix.html?doc=%2FArchives%2Fedgar%2Fdata%2F1878848%2F000187884826000066%2Firen-20260930.htm','IREN 10-Q · 2026.09'],
+ ie:['https://www.sec.gov/Archives/edgar/data/1878848/000187884826000065/irenreportsq1-fy27result.htm','IREN FY27 Q1'],
+ ms:['https://www.microsoft.com/en-us/Investor/earnings/FY-2027-Q1/press-release-webcast','Microsoft FY27 Q1'],
+ cq:['https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm','CoreWeave Q3 10-Q'],
+ ce:['https://investors.coreweave.com/news/news-details/2026/CoreWeave-Reports-Strong-Third-Quarter-2026-Results/','CoreWeave Q3'],
+ cd:['https://www.sec.gov/Archives/edgar/data/1769628/000176962826000496/crwv-20261211.htm','2026.12.11 · 8-K'],
+ nv:['https://www.sec.gov/Archives/edgar/data/1769628/000176962825000047/crwv-20250909.htm','NVIDIA 訂單 8-K'],
+ oa:['https://openai.com/index/next-phase-of-microsoft-partnership/','OpenAI 公告 · 2026.04.27']
+};
+const source=(k,l)=>`<a href="${src[k][0]}" rel="noopener noreferrer" target="_blank">${l||src[k][1]} ↗</a>`;
+const disclosed=[
+ ['Microsoft → IREN','合約表列','$9.6642B','四批約 200 MW，平均五年。預付 $1.93284B 已含在總額裡。各批滿 24 個月後抵扣，驗收才開始逐月計租。','sow','order'],
+ ['IREN → Dell','設備採購','約 $5.80B','GPU 與相關產品、服務。分批開票，發票日與出貨日較晚者起算 30 天。公開訂單未逐筆列出實付。','dell','order'],
+ ['票據投資人及銀行 → IREN 專案','承諾額度','$3.645B','票據 $2.10B，固定 5.96%。延遲提款貸款 $1.545B，月 SOFR 加 225 bp。已發行但未解託的票據不能自由支用。','fin'],
+ ['託管及銀行 → IREN 專案','已解託及提款','$913M','2026.10.01 第二批票據解託 $525M，同日借款 $388M。兩筆都在前述融資架構內。首批已於 8 月驗收，不能按融資進度推算其餘驗收。','iq'],
+ ['OpenAI → CoreWeave','單一訂單上限','$6.50B','2025 年 9 月訂單，至 2031.05.31。OpenAI 也跟 Microsoft 採購雲端服務。未看到這筆訂單對應到 IREN 的證據。','cq','oa'],
+ ['Meta → CoreWeave','單一訂單上限','$21.00B','2026 年 3 月初始承諾，含新容量與既有選擇權。最長至 2032 年 12 月。未與早期公告累加。','cq'],
+ ['NVIDIA → CoreWeave','已投股本','$2.00B','2026 年 1 月認購約 2,300 萬股，每股 $87.20。這筆是募資現金，不能當作雲端服務需求。','cq'],
+ ['NVIDIA → CoreWeave','附條件承購','$6.30B','2025 年 9 月訂單初值。指定未售容量可由 NVIDIA 承購至 2032.04.13，受交付、服務可用性及終止條件限制。未假設可抵任何客戶欠款。','nv'],
+ ['CoreWeave → 出租人','未起租承諾','$47.40B','截至 9 月底估算的未折現付款，起租落在 2026 至 2029 年，租期 7 至 17 年。部分不確定租約另列。','cq'],
+ ['貸方 → CoreWeave 子公司','期後授信','$4.347B','2026.12.11 新增 DDTL 4.5。主要用於客戶合約資本支出。SOFR 選項加 300 bp，2032.12.11 到期，未當成可用現金。','cd']
+];
+const corps=[['Microsoft',92279,58000,39367,20281,'ms'],['IREN',228,529,4824,3522,'ie'],['CoreWeave',3661,1975,9441,4122,'ce']];
+
+const $=id=>document.getElementById(id),fmt=(v,n=2)=>Number.isFinite(v)?(Math.abs(v)<.5*10**-n?0:v).toLocaleString('en-US',{maximumFractionDigits:n,minimumFractionDigits:n}):'無解';
+function money(v,d=2){
+ const a=Math.abs(v);
+ if(!Number.isFinite(v))return '無解';
+ return a<1e-8?'$0':(v<0?'−':'')+'$'+(a>=.999995?fmt(a,d)+'B':a>=.001?fmt(a*1000,1)+'M':fmt(a*1e6,1)+'K');
+}
+const change=v=>Math.abs(v)<eps?'持平':(v<0?'減少 ':'增加 ')+money(Math.abs(v));
+const sig=v=>(v>eps?'+':'')+money(v),color=v=>v<-eps?'neg':v>eps?'pos':'',tt=v=>v?'M'+v:'無',pct=(v,d=1)=>fmt(v,d)+'%',ratio=v=>v===null?'無本息':fmt(v)+'×',irr=v=>v.length?v.map(x=>pct(x,2)).join('、'):'查無根';
+const icons={
+ book:'M3 4q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1zM12 5v15',down:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',arrow:'M3 12h17m-6-6 6 6-6 6',close:'M5 5l14 14M5 19 19 5',sliders:'M3 6h5m4 0h9M3 17h10m4 0h4M8 3h4v6H8zM13 14h4v6h-4z',reset:'M3 4v6h6M3 10a9 9 0 1 1 1 7',check:'m4 12 5 5L20 6',spark:'M12 2 9 9l-7 3 7 3 3 7 3-7 7-3-7-3z',grid:'M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5',fall:'M3 5l7 8 4-4 7 9m-6 0h6v-6',link:'M10 7 13 4a5 5 0 0 1 7 7l-3 3M14 17l-3 3a5 5 0 1 1-7-7l3-3M7 4l1 3M3 8l3 1M18 17l3 1M16 19l1 3',clock:'M12 7v5l4 2M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',bank:'M2 8 12 2l10 6H2zM5 11v7m5-7v7m4-7v7m5-7v7M2 21h20',chip:'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',users:'M15 20v-2a6 6 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4a4 4 0 0 1 0 7m1 3a5 5 0 0 1 3 5',app:'M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z',cloud:'M7 19h11a4 4 0 0 0 1-8 7 7 0 0 0-14-1A5 5 0 0 0 7 19z',bolt:'M14 2 4 14h7l-1 8 10-13h-7z',wallet:'M20 8V5H5a2 2 0 0 0 0 4h16v11H5a2 2 0 0 1-2-2V7m18 6h-5v3h5',alert:'M12 8v5m0 3v.1M12 2 1 21h22z',coin:'M7 12h10M12 7v10M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',play:'M7 4v16l13-8z',pause:'M7 4h3v16H7zm7 0h3v16h-3z',stop:'M4 5h16v14H4zm4 4 8 6m0-6-8 6'
+};
+const pathIcon=(i,c='currentColor')=>`<path fill="${['play','pause'].includes(i)?c:'none'}" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="${icons[i]}"/>`;
+const icon=k=>`<i aria-hidden="true"><svg viewBox="0 0 24 24">${pathIcon(k)}</svg></i>`;
+document.querySelectorAll('[data-i]').forEach(el=>el.outerHTML=icon(el.dataset.i));
+const list=lines=>'<div class="list">'+lines.map(([l,v,cls=''])=>`<div class="row"><span>${l}</span><b class="${cls}">${v}</b></div>`).join('')+'</div>';
+const msg=(s,w=false)=>`<div class="hint ${w?'warning':''}">${s}</div>`;
+const tabActive=(id,key,value)=>$(id).querySelectorAll('button').forEach(b=>{const flag=b.dataset[key]==value;b.classList.toggle('active',flag);b.setAttribute('aria-pressed',flag)});
+const scenarios=[
+ ['基準','grid',{}],['需求腰斬','fall',{demand:50}],['雲端無力墊款','link',{demand:50,limit:1}],['停付半年','stop',{hit:100,start:18,duration:6}],['接電晚半年','clock',{grid:6}],['尾款借不到','bank',{term:36,ball:45,roll:0}],['三年換卡','chip',{life:3}]
+];
+let p=initial(),r=run(p),base=r,scene=0,month=r.peakM,period='sum',view='needs',page='project',chart='need',timer=null,cw={...cwBase},activeModal='',liquid={sale:25,back:100},ledger='cash',yearly=false;
+$('scenes').innerHTML=scenarios.map(([t,i],j)=>`<button class="choice" data-scene="${j}">${icon(i)}${t}</button>`).join('');
+function first(k){return r.rows.find(t=>t[k]>eps)?.m||0}
+function updateSlider(v){v.style.setProperty('--v',(v.value-v.min)/(v.max-v.min)*100+'%')}
+function slider(k,title,value,min,max,step,unit='',digits=0,wrap='',moneyUnit=false){
+ const label=x=>moneyUnit?money(x):fmt(x,digits)+unit;
+ return `<div class="control"><div class="row"><label for="${wrap+k}">${title}</label><output id="out${wrap+k}">${label(value)}</output></div><input type="range" min="${min}" max="${max}" step="${step}" value="${value}" id="${wrap+k}" data-key="${k}" data-digits="${digits}" data-unit="${unit}" data-money="${moneyUnit?1:0}"><div class="limits"><span>${label(min)}</span><span>${label(max)}</span></div></div>`;
+}
+function initSliders(id,fn){
+ $(id).querySelectorAll('input[type=range]').forEach(el=>{
+  updateSlider(el);
+  el.oninput=()=>{const k=el.dataset.key,v=+el.value;$('out'+el.id).textContent=el.dataset.money==='1'?money(v):fmt(v,+el.dataset.digits)+el.dataset.unit;updateSlider(el);fn(k,v)};
+ });
+}
+function quick(){
+ let sc=p.mw/1000;
+ $('quick').innerHTML=slider('demand','終端付費需求',p.demand,0,150,1,'%')+
+ `<label class="toggle"><input type="checkbox" id="limit" ${p.limit?'checked':''}>限制雲端墊款</label><div class="tiny" id="limitNote"></div>`+
+ slider('cloudcap','雲端墊款上限',p.cloudcap,0,40*sc,.25*sc,'',2,'',true)+
+ '<div class="rule"></div>'+slider('grid','接電延遲',p.grid,0,12,1,' 月')+
+ slider('price','容量租價指數',p.price,50,160,1,'%')+
+ slider('eq','機房股本額度',p.eq,0,60*sc,.25*sc,'',2,'',true)+
+ `<p class="tiny" id="termNote"></p><div style="height:13px"></div>`;
+ $('limit').onchange=()=>{p.limit=+$('limit').checked;modified()};
+ initSliders('quick',(k,v)=>{p[k]=v;if(k==='cloudcap'){p.limit=1;$('limit').checked=true}modified()});
+}
+function modified(){scene=-1;$('old').value='';recalc()}
+function recalc(jump=false){
+ pause();r=run(p);if(base.p.mw!==p.mw)base=run(initial(p.mw));
+ if(jump){period='sum';month=scene===3?Math.min(r.n,p.start+p.duration-1):scene===2?r.miss||r.peakM:scene===5?first('balloon'):scene===6?first('refresh'):scene===1?36:r.peakM}
+ month=Math.min(month,r.n);
+ tabActive('scale','mw',p.mw);tabActive('scenes','scene',scene);
+ $('scope').innerHTML=`以 Microsoft 與 IREN 合約為參照　·　${p.mw===200?'200 MW':'1 GW'} 試算　·　需求為假設，主圖假定股東補足缺口`;
+ $('limitNote').textContent=p.limit?'淨帳單以可用資金為限，預付仍履約':'先按約付款，觀察需要多少資金';
+ $('termNote').textContent=`攤還 ${p.term} 月，尾款 ${p.ball}%。${p.spot?'部分按使用計價。':'少用仍須按約付租。'}`;
+ outcome();creditNote();moments();refreshTime();renderBelow();
+}
+function setScene(j){scene=j;p={...initial(p.mw),...scenarios[j][2]};$('old').value='';quick();recalc(true)}
+function setMonth(k){month=Math.max(1,Math.min(r.n,k));if(period==='all')period='sum';refreshTime();if(view==='needs')drawChart();else if(view==='default')resolve();else if(view==='ledger')highlight()}
+function refreshTime(){
+ const m=period==='all'?r.n:month;
+ $('time').max=r.n;$('time').value=m;updateSlider($('time'));$('mRead').textContent='M'+m;
+ $('ticks').innerHTML=[1,Math.round(r.n/4),Math.round(r.n/2),Math.round(r.n*.75),r.n].map(k=>'<span>M'+k+'</span>').join('');
+ $('mapMonth').textContent=period==='all'?'全期':period==='month'?'M'+m:'截至 M'+m;
+ tabActive('period','per',period);tabActive('moments','jump',m);drawMap();
+}
+function pause(){if(timer)clearInterval(timer);timer=null;$('play').innerHTML=icon('play');$('play').setAttribute('aria-label','播放月份')}
+function outcome(){
+ const unconstrained=p.limit?run({...p,limit:0},false):r;
+ const a=r.tenantNeed-base.tenantNeed,loss=r.sum('bad'),pre=r.rows[r.peakM-1].esc;
+ let line=`M${r.peakM} 機房需股本 ${money(r.peak)}。${pre>eps?'當月還有 '+money(pre)+' 留在託管帳戶，尚不能用來付工程款。':'現有額度'+(r.short>eps?'還差 '+money(r.short):'足以支應')+'。'}`;
+ if(r.e.asks>r.e.cap+eps)line=`需求超過產能，滿載每月有 ${fmt((r.e.asks-r.e.cap)*100,1)} 萬戶無法服務。`;
+ if(p.demand<100&&p.spot===0)line=`租金照付。相較基準，雲端墊款${change(a)}，機房全期電費${change(r.sum('power')-base.sum('power'))}。`;
+ if(p.demand<100&&p.spot>0)line=`用量影響 ${p.spot}% 的租價。全期合約對價比基準${change(r.tcv-base.tcv)}。`;
+ if(p.grid+p.test+p.draw>0)line=`首批設備款 M${r.tranches[0].paid} 支出，M${r.tranches[0].draw} 才取得資金。股本峰值比基準${change(r.peak-base.peak)}。`;
+ if(first('balloon')&&p.roll<100)line=`改以 ${p.term} 月借款試算。M${first('balloon')} 起共 ${money(r.sum('balloon')-r.sum('roll'))} 尾款須自付。融資只影響股權現金流，不改專案 NPV。`;
+ if(first('refresh'))line=`M${first('refresh')} 開始換卡，全期另付 ${money(r.sum('refresh'))}。原租約不會自動加價。`;
+ if(r.miss)line=`M${r.miss} 起機房少收租金。${loss>eps?'全期收不回 '+money(loss):'延付款已於期內補清'}，專案 NPV 比基準${change(r.npv-base.npv)}。`;
+ if(r.miss&&p.limit&&p.loss===0&&!first('cut'))line=`M${r.miss} 開始欠租。雲端要墊 ${money(unconstrained.tenantNeed)} 才付得完，機房全期${loss>eps?'少收 '+money(loss):'已收清'}。`;
+ if(p.limit&&r.tenantNeed>p.cloudcap+eps)line+=' 預付與營運費另須支應，會超出設定上限。';
+ if(r.appNeed>eps)line+=` 應用商另需 ${money(r.appNeed)}。`;
+ const warning=r.miss>0||r.short>eps;
+ $('insight').className=warning?'warn':'';
+ $('insight').innerHTML=icon(warning?'alert':'spark')+'<span>'+line+'</span>';
+ const stat=(l,v,d,c='')=>`<div class="stat"><div>${l}</div><strong class="num ${c}">${v}</strong><small>${d}</small></div>`;
+ $('metrics').innerHTML=stat('雲端墊款峰值',money(r.tenantNeed),tt(r.tenantM)+' · '+(p.limit?(first('unpaid')?'受墊款上限約束':'淨帳單無欠款'):'全期資金需求'),p.limit&&r.tenantNeed>p.cloudcap+eps?'neg':'')+
+ stat('維持底線的股本缺口',money(r.short),r.breach?'M'+r.breach+' 低於底線 · 需 '+money(r.peak):'額度足夠 · 需 '+money(r.peak),r.short>eps?'neg':'pos')+
+ stat('專案淨現值 NPV',money(r.npv),'IRR '+irr(r.irr)+' · 門檻 '+p.wacc+'%',color(r.npv));
+ $('check').innerHTML=r.err<1e-6?icon('check')+'逐月金流已勾稽':'校驗異常';
+}
+function selected(){
+ const m=period==='all'?r.n:month,rows=r.rows.slice(period==='month'?m-1:0,m);
+ return {x:rows.at(-1),start:rows[0],s:k=>total(rows,k),txt:period==='all'?'全期':period==='sum'?'M1 至 M'+m:'M'+m};
+}
+function racks(x,y,s){
+ let out=`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-82 23 0-13 82 23 0 60Z" fill="#1d505b" stroke="#358180"/><path d="M-82 23v6L0 66l82-37v-6L0 60Z" fill="#112e3a" stroke="#33706e"/>`;
+ for(const [dx,dy,h] of [[-45,13,41],[2,-6,55],[45,14,44],[0,32,56]]){
+  out+=`<g transform="translate(${dx} ${dy})"><path d="M-18 -${h}l19 -9 19 9 -19 9z" fill="#8fe1d4"/><path d="M-18 -${h}l19 9v${h}l-19-9z" fill="#24766e" stroke="#55bfaa"/><path d="M20 -${h}l-19 9v${h}l19-9z" fill="#14383e" stroke="#5bcab6"/>`;
+  for(let k=5;k<h-2;k+=7)out+=`<path d="M4 ${-h+k+8}l13 -6M-15 ${-h+k+1}l12 6" stroke="#59ac9e" stroke-width="1.4"/><circle cx="15" cy="${-h+k+3}" r="1.4" fill="#b3ffe8"/>`;
+  out+='</g>';
+ }
+ return out+'</g>';
+}
+function drawMap(){
+ const {x:t,s}=selected(),W=$('network').clientWidth||930,mobile=W<650,H=mobile?388:Math.min(375,Math.max(322,W*.35)),mid=W/2,
+ mint='#73e4c6',blue='#95c5fa',gold='#ffbb82',fade='#8eaab6',lost=s('cut')+s('bad')+t.unpaid>eps;
+ let lines='',nodes='';
+ function edge(d,c,v){
+  const active=v>eps,ink=active?c:'#4d6875',w=active?1.5+Math.min(2.8,Math.sqrt(v)*.6):1.2;
+  lines+=`<path d="${d}" fill="none" stroke="${ink}" opacity="${active?.85:.6}" stroke-width="${w}" ${active?'':'stroke-dasharray="4 4"'} marker-end="url(#a${ink.slice(1)})"/>`;
+  if(active)lines+=`<circle class="moving" r="2.7" fill="#ecfffb"><animateMotion dur="2.8s" repeatCount="indefinite" path="${d}"/></circle>`;
+ }
+ const ui=(k,title,body)=>`<g data-node="${k}" role="button" tabindex="0" aria-label="${title}"><title>${title}，點開看明細</title>${body}</g>`;
+ function node(k,label,ic,v,c,x,y,w,h,sm=label){
+  const num=money(v),small=mobile||w<146,left=x-w/2;
+  const useIcon=!mobile&&w>145,tx=useIcon?left+49:x,anchor=useIcon?'start':'middle',fs=mobile?Math.min(16,w*.146):small?17:Math.min(22,w*.117);
+  nodes+=ui(k,label+' '+num,`<rect class="box" x="${left}" y="${y-h/2}" width="${w}" height="${h}" rx="11" fill="#183645" stroke="${k==='rent'&&lost?'#f99b6d':'#365462'}"/>
+  ${useIcon?`<g transform="translate(${left+13} ${y-12})"><rect x="-4" y="-4" width="32" height="32" rx="9" fill="${c}" opacity=".1"/>${pathIcon(ic,c)}</g>`:''}
+  <text x="${tx}" y="${y-6}" fill="#d1e1e6" text-anchor="${anchor}" font-weight="500" font-size="${mobile?Math.min(12.5,w/6.4):14}">${mobile?sm:label}</text>
+  <text x="${tx}" y="${y+16}" text-anchor="${anchor}" fill="${v>eps?c:fade}" font-size="${fs}" font-weight="650">${num}</text>`)
+ }
+ const a=mobile?W*.175:W*.136,b=W-a,w=mobile?W*.291:W*.226,h=mobile?61:68,g=mobile?120:56,j=mobile?mid:W*.39,q=W-j;
+ let cy=mobile?197:H*.568;
+ if(!mobile){
+  const ys=[g,H/2,H-g],u=a+w/2,o=b-w/2,X=W*.5;
+  node('external','終端客戶付費','users',s('external'),mint,a,ys[0],w,h);
+  node('api','應用商付模型費','app',s('api'),mint,a,ys[1],w,h);
+  node('rent','雲端付機房租金','cloud',s('rent'),lost?gold:mint,a,ys[2],w,h);
+  edge(`M${a} ${g+h/2}V${ys[1]-h/2-6}`,mint,s('external'));
+  edge(`M${a} ${ys[1]+h/2}V${ys[2]-h/2-6}`,mint,s('api'));
+  edge(`M${u} ${ys[2]}C${u+W*.1} ${ys[2]} ${mid-125} ${cy+7} ${mid-87} ${cy+7}`,lost?gold:mint,s('rent'));
+  node('equity','股東注資','wallet',s('equity'),blue,j,g,W*.198,h);
+  node('draw','可動用借款','bank',s('draw'),blue,q,g,W*.198,h);
+  edge(`M${j} ${g+h/2}Q${j} ${cy-47} ${mid-58} ${cy-30}`,blue,s('equity'));
+  edge(`M${q} ${g+h/2}Q${q} ${cy-47} ${mid+58} ${cy-30}`,blue,s('draw'));
+  node('build','設備與工程款','chip',s('build'),gold,b,g,w,h);
+  node('ops','電力及其他支出','bolt',s('ops'),gold,b,H/2,w,h);
+  node('service','償還本金及利息','bank',s('service'),gold,b,H-g,w,h);
+  ys.forEach((y,i)=>edge(`M${mid+81} ${cy-9+15*i}C${mid+W*.178} ${cy-9+15*i} ${o-48} ${y} ${o-7} ${y}`,gold,s(['build','ops','service'][i])));
+ }else{
+  const top=42,bot=H-48;
+  node('external','終端客戶付費','users',s('external'),mint,a,top,w,h,'客戶付費');
+  node('api','應用商付模型費','app',s('api'),mint,mid,top,w,h,'應用付模型');
+  node('rent','雲端付機房租金','cloud',s('rent'),lost?gold:mint,b,top,w,h,'雲端付租');
+  edge(`M${a+w/2} ${top}H${mid-w/2-4}`,mint,s('external'));
+  edge(`M${mid+w/2} ${top}H${b-w/2-4}`,mint,s('api'));
+  edge(`M${b} ${top+h/2}Q${b} 107 ${mid+20} 136`,lost?gold:mint,s('rent'));
+  node('equity','股東注資','wallet',s('equity'),blue,a,cy,w,h);
+  node('draw','可動用借款','bank',s('draw'),blue,b,cy,w,h,'借款入帳');
+  edge(`M${a+w/2} ${cy}H${mid-W*.14}`,blue,s('equity'));edge(`M${b-w/2} ${cy}H${mid+W*.14}`,blue,s('draw'));
+  node('build','設備與工程款','chip',s('build'),gold,a,bot,w,h,'設備與工程');
+  node('ops','電力及其他支出','bolt',s('ops'),gold,mid,bot,w,h,'電力等支出');
+  node('service','償還本金及利息','bank',s('service'),gold,b,bot,w,h,'償還本息');
+  [a,mid,b].forEach((v,i)=>edge(`M${mid} 272Q${v} 275 ${v} ${bot-h/2-6}`,gold,s(['build','ops','service'][i])));
+ }
+ const scale=mobile?Math.min(.68,W/635):.91,ty=cy+(mobile?53:78);
+ nodes+=ui('cash','機房期末現金',`${racks(mid,cy-(mobile?5:0),scale)}<text x="${mid}" y="${ty}" text-anchor="middle" fill="white" font-size="${mobile?14:17}" font-weight="700">AI 機房</text><text x="${mid}" y="${ty+(mobile?17:21)}" text-anchor="middle" fill="#aeccd2" font-size="${mobile?12:14}">現金 ${money(t.cash)}</text>`);
+ const defs=[mint,blue,gold,'#4d6875'].map(c=>`<marker id="a${c.slice(1)}" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 8 4 0 8z" fill="${c}"/></marker>`).join('');
+ $('network').innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-label="各筆實付方向與金額"><defs>${defs}</defs>${lines}${nodes}<text x="${mid}" y="${H-6}" text-anchor="middle" fill="#a1bbc5" font-size="${mobile?10.5:12}">${(s('sale')>eps?'出售 '+money(s('sale'))+'　':'')+(s('dist')>eps?'分配 '+money(s('dist'))+'　':'')}點節點看收支明細</text></svg>`;
+}
+
+
+function bar(title,val,max,text,c='#108a7b'){
+ return `<div class="barrow"><div class="row"><span>${title}</span><b>${text??money(val)}</b></div><div class="strip"><span style="width:${Math.min(100,Math.max(0,val/(max||1)*100))}%;background:${c}"></span></div></div>`
+}
+function renderBelow(){
+ tabActive('subtabs','view',view);
+ if(view==='needs'){
+  const lows=r.years.filter(y=>y.ds>eps).sort((a,b)=>a.dscr-b.dscr),low=lows[0];
+  $('content').innerHTML=`<div class="split"><div><div class="charthead"><h3>資金何時吃緊？</h3><select id="chart" aria-label="折線圖指標"><option value="need">機房股本需求</option><option value="tenant">雲端墊款需求</option><option value="debt">機房未償債務</option><option value="ar">應收與未抵預付</option><option value="service">償債現金與本息</option></select></div><div id="chartBox"></div><div id="chartNote" class="note"></div></div><div><h3>全期投資結果</h3>${list([['建置付款',money(r.sum('build'))],['合約對價 / 實收',money(r.tcv)+' / '+money(r.sum('rent'))],['機房股本峰值',money(r.peak)+' · M'+r.peakM],['股權 NPV / IRR',money(r.enpv)+' / '+irr(r.eirr),color(r.enpv)],['最低年度 DSCR',low?ratio(low.dscr)+' · 第 '+low.year+' 年':'無本息',low&&low.dscr<1?'neg':''],['期末分批出售合計',money(r.sum('sale'))]])}</div></div>
+  <div class="rule"></div><div class="charthead"><h3>四批設備的付款日曆</h3><span class="small">點月份切換上方金流</span></div><div class="scroll mt"><table><thead><tr>${['批次','預付','設備出貨','設備付款','接電','開始計租','解託及提款','原貸到期','服務結束'].map(s=>'<th>'+s+'</th>').join('')}</tr></thead><tbody>${r.tranches.map(t=>'<tr><td>'+t.id+' · '+(p.mw/4)+' MW</td>'+['pre','ship','paid','grid','live','draw','due','end'].map(k=>`<td><button data-jump="${t[k]}" class="link">M${t[k]}</button></td>`).join('')+'</tr>').join('')}</tbody></table></div>
+  <p class="note">解託月依驗收情境設定。原約按條件釋款。機房如超出股本額度，後續收支以股東補足缺口為前提。</p>`;
+  $('chart').value=chart;$('chart').onchange=()=>{chart=$('chart').value;drawChart()};drawChart();
+ }else if(view==='users')usersView();
+ else if(view==='ledger')showLedger();
+ else liquidation();
+}
+function drawChart(){
+ if(!$('chartBox'))return;
+ const m=period==='all'?r.n:month,fn={need:t=>t.need,tenant:t=>pos(-t.cloud),debt:t=>t.debt,ar:t=>t.ar,service:t=>t.cfads}[chart];
+ const cmp={need:t=>p.eq,tenant:t=>p.cloudcap,debt:t=>t.esc,ar:t=>t.adv,service:t=>t.service}[chart];
+ const label={need:['所需股本','股本額度','累計股前現金流若為負，需補足差額及現金底線。'],tenant:['墊款','額度參考','模型費減非租金成本與租金實付。累積虧空以墊款支應。'],debt:['未償債務','受限票據','借款包含已發行但仍在託管的票據。'],ar:['應收','未抵預付','預付是待提供服務的負債。第 25 個服務月才開始抵扣。'],service:['CFADS','應付本息','償債現金排除預收和出售。尾款按到期額計入，未扣續貸。']}[chart];
+ const values=r.rows.map(fn),refs=r.rows.map(cmp),max=Math.max(.001,...values,...refs)*1.08,min=Math.min(0,...values,...refs)*1.05;
+ const W=$('chartBox').clientWidth||650,H=230,l=53,w=W-l-15,h=176;
+ const X=i=>l+i*w/(r.n-1),Y=v=>14+(max-v)/(max-min)*h,pt=arr=>arr.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(2)).join(' ');
+ let grid='',ts='';
+ for(let i=0;i<=4;i++){
+  const v=min+i*(max-min)/4,y=Y(v);
+  grid+=`<path d="M${l} ${y}h${w}" stroke="#e4eced"/><text x="${l-6}" y="${y+4}" text-anchor="end">${fmt(v,max<1?2:1)}B</text>`;
+ }
+ for(let i=0;i<r.n-3;i+=W<520?24:12)ts+=`<text x="${X(i)}" y="211" text-anchor="middle">M${i+1}</text>`;
+ ts+=`<text x="${X(r.n-1)}" y="211" text-anchor="middle">M${r.n}</text>`;
+ $('chartBox').innerHTML=`<div class="legend"><span style="--cl:#00796b">${label[0]}　${money(values[m-1])}</span><span style="--cl:#c66038">${label[1]}　${money(refs[m-1])}</span><b>M${m}</b></div><svg class="chart" height="${H}" width="${W}" viewBox="0 0 ${W} ${H}" role="img" aria-label="逐月比較" id="curve"><defs><linearGradient id="area" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0" stop-color="#009a82" stop-opacity=".2"/><stop offset="1" stop-color="#009a82" stop-opacity=".01"/></linearGradient></defs><g font-size="11" fill="#637d85">${grid}${ts}</g><path d="${pt(values)}L${X(r.n-1)} ${Y(0)}H${l}Z" fill="url(#area)"/><path d="M${l} ${Y(0)}h${w}" stroke="#adbec5"/><path d="${pt(refs)}" stroke="#c66038" stroke-width="2" fill="none" stroke-dasharray="5 4"/><path d="${pt(values)}" stroke="#00796b" stroke-width="2.5" fill="none" stroke-linejoin="round"/><path d="M${X(m-1)} 12V190" stroke="#264a54" stroke-dasharray="3 3"/><circle cx="${X(m-1)}" cy="${Y(values[m-1])}" r="5" fill="#00796b" stroke="#fff" stroke-width="2"/></svg>`;
+ $('chartNote').textContent=label[2]+' 點折線圖可改月份。';
+ $('curve').onclick=ev=>{pause();setMonth(1+Math.round((ev.clientX-$('curve').getBoundingClientRect().left-l)/w*(r.n-1)))};
+}
+function usersView(){
+ const e=r.e,goal=threshold(p),annual=goal===null?null:run({...p,price:goal},false).tcv/5;
+ const net=e.unit*(1-p.channel/100)-e.unitCost,margin=net-e.api;
+ const req=annual===null?null:annual+p.cloudfixed+p.appfixed+.45*p.mw/1000;
+ const billMin=req===null||!e.clients?null:(req*1000/12/e.clients+e.unitCost)/(1-p.channel/100);
+ const need=req===null||net<=0?null:req*1000/(net*12);
+ const paid=e.unit*e.clients*12/1000,contrib=net*e.clients*12/1000,n=c=>Number.isFinite(c)?fmt(c*100,1)+' 萬戶':'無解';
+ const max=Math.max(e.asks,e.cap,need||0);
+ const app=12*margin*e.clients/1000-p.appfixed,cloud=12*e.api*e.clients/1000-p.cloudfixed-r.tcv/5;
+ const gateNote=p.limit?'墊款上限會改變收現，取消限制後才可反推單一租價。':goal===null?'租價指數提高至 500% 仍無解。':'機房要達到 '+p.wacc+'% 的年報酬，滿批年租至少 '+money(annual)+'。';
+ $('content').innerHTML=`<div class="split even"><div><h3>算力能服務多少付費戶？</h3>${bar('付費需求',e.asks,max,n(e.asks),'#6898b4')}${bar('實體產能上限',e.cap,max,n(e.cap))}${need!==null?bar('依目前成本打平所需',need,max,n(need),'#cd734b'):''}
+ ${list([['滿批付費戶',n(e.clients)],['實跑率 / 計費比例',pct(e.busy*100)+' / '+pct(100*e.tariff/(p.value*p.price/100))],['月收 / 戶','$'+fmt(e.unit)],['扣通路、變動費與補客後','$'+fmt(net)+' / 戶'],['應用付給模型','$'+fmt(e.api)+' / 戶'],['最低月收 / 戶',billMin===null?'無解':'$'+fmt(billMin)]])}
+ <p class="note">月產能按卡數 × 730 小時 × 3,600 × 每秒 token × 忙時占比 × 推論占比 × 有效率，再除以每件 token 與每戶件數。需求不足只減推論，訓練負載不變。</p></div>
+ <div><h3>四批同時運轉的一年</h3>${list([['外部客戶實付',money(paid)],['應用商扣除模型費後餘額',money(app),color(app)],['雲端依約付租後餘額',money(cloud),color(cloud)],['全鏈可用貢獻',money(contrib)],['含資本報酬所需貢獻',req===null?'無解':money(req)],['全年餘缺',req===null?'無解':sig(contrib-req),req===null?'':color(contrib-req)]])}
+ <div class="mt">${msg(gateNote,goal===null||goal>p.price)}</div>
+ <p class="note">應用與雲端餘額採稅前穩態。全鏈合併抵銷內部模型費，再以機房 NPV 打平年租加兩層固定費，另計每 GW $3B 增量資本的 15% 年回報。反推戶數固定當前用電成本與對價，未假設各方同意重談。</p>
+ <button class="outline" data-open="params">改帳戶單價與推論效率</button></div></div>`;
+}
+function liquidation(){
+ $('content').innerHTML=`<div class="split even"><div><h3>假設已放款批次在月末解約</h3><p class="note">沒有合格替代客戶。先用該批設備出售淨額還款，再看母公司能履行多少保證。此頁獨立試算，主模型照常營運。</p><div id="liquidControls"><div class="control"><div class="row"><label for="lm">解約月</label><output id="lmText"></output></div><input type="range" id="lm" min="1" max="${r.n}" value="${month}"></div>${slider('sale','在役設備可回收原價',liquid.sale,0,100,1,'%',0,'li')+slider('back','母公司履約比例',liquid.back,0,100,1,'%',0,'li')}</div><p class="note">簡化追索只計在役且已解託批次。按未償本金及未抵預付測試，假設保證全適用。排除利息、其他擔保品及處置費。原約另有觸發條件與例外。</p></div><div id="resolve"></div></div>`;
+ initSliders('liquidControls',(k,v)=>{if(k){liquid[k]=v;resolve()}});
+ $('lm').oninput=()=>{pause();setMonth(+$('lm').value)};resolve();
+}
+function resolve(){
+ if(!$('resolve'))return;
+ const m=period==='all'?r.n:month,t=r.rows[m-1];$('lm').value=m;updateSlider($('lm'));$('lmText').textContent='M'+m;
+ let d=0,refund=0,count=0,applied=0;
+ for(const b of r.tranches){
+  if(m<b.draw||m>=b.end)continue;
+  count++;const elapsed=m-b.draw+1,age=m-b.live;
+  const face=(p.notes+p.loan)/4,tail=face*p.ball/100;
+  const unpaid=elapsed<p.term?face-(face-tail)*elapsed/p.term:tail*p.roll/100*pos(1-(elapsed-p.term)/20);
+  const kit=p.kit/4*(age<p.life*12?1:p.repl/100);
+  applied+=Math.min(kit*liquid.sale/100,unpaid);d+=unpaid;
+  refund+=r.tcv/4*p.pre/100*(1-pos(age+1-24)/36);
+ }
+ let seek=pos(d-applied),guarantee=seek+refund,left=seek*(1-liquid.back/100);
+ $('resolve').innerHTML=`<div class="call"><span class="small">M${m}　·　貸方本金未回收</span><strong class="${left>eps?'bad':''}">${money(left)}</strong><span class="small">${count} 批在役且已解託</span></div>${list([['相關本金',money(d)],['設備淨回收用於還本',money(applied)],['向母公司追索本金',money(seek)],['另需退回預付假設',money(refund)],['母公司合計實付',money(guarantee*liquid.back/100)],['雲端未收回預付',money(refund*(1-liquid.back/100))]])}<p class="note">${source('fin','IREN 10-K · 限定保證條款')}　續借延用保證為試算假設。</p>`;
+}
+const fields={
+ m:'月',live:'驗收 MW',powered:'上電 MW',mwh:'用電 MWh',busy:'運算 MW',users:'付費百萬戶',external:'客戶實付',appCost:'應用成本',api:'模型費',app:'應用累積淨流',cloudCost:'雲端成本',cloud:'雲端累積淨流',sales:'租金收入',pre:'預付',offset:'抵扣',invoice:'淨帳單',due:'到期淨額',cut:'停付',cure:'追收',bad:'壞帳',paid:'收帳款',rent:'租金實收含預付',ar:'期末應收',adv:'未抵預付',site:'工程',kit:'設備到貨',hardware:'設備付款',build:'建置實付',power:'電費',overhead:'其他營運',maint:'維持',refresh:'換卡',capex:'資本支出',restricted:'票據入託',release:'解託',borrow:'初貸',draw:'可動用借款含續借',esc:'託管餘額',debt:'未償債務',amort:'還本含尾款',balloon:'其中尾款',interest:'利息',service:'本息',roll:'續借',tax:'現金稅',utax:'無槓桿稅',dep:'折舊',ebitda:'EBITDA',ebit:'EBIT',gain:'處分損益',ni:'淨利',book:'資產淨值',cfo:'營運現金',cfads:'CFADS',sale:'出售',project:'專案流',before:'股前流',need:'股本需求',equity:'股東注資',dist:'分配',equityCF:'股權流',open:'期初現金',inflow:'流入',outflow:'流出',cash:'期末現金',diff:'合併勾稽差'};
+const tables={cash:['現金收支','open rent draw equity sale build power overhead maint refresh tax service dist cash'],lease:['租金與應收','live sales pre offset invoice due cut cure paid bad ar adv'],debt:['借款與本息','restricted release borrow esc roll debt amort balloon interest service cfads'],value:['損益與報酬','sales ebitda dep ebit interest gain tax ni cfo project equityCF need'],demand:['終端與雲端','users external appCost api app cloudCost rent cloud busy mwh']};
+function ledgerValue(scope,k){
+ if(k==='open')return scope[0].open;
+ if(['app','cloud','ar','adv','cash','book','debt','esc'].includes(k))return scope.at(-1)[k];
+ if(k==='need')return Math.max(...scope.map(t=>t.need));
+ return total(scope,k)/(['users','busy','live'].includes(k)?scope.length:1);
+}
+function showLedger(){
+ const keys=tables[ledger][1].split(' '),arr=yearly?r.years.map(y=>y.slice):r.rows.map(t=>[t]);
+ $('content').innerHTML=`<div class="charthead"><select id="tableSel" aria-label="對帳表">${Object.entries(tables).map(([key,v])=>`<option value="${key}">${v[0]}</option>`).join('')}</select><div class="seg" id="agg"><button data-f="0">逐月</button><button data-f="1">逐年</button></div></div>
+ <p class="note">單位為百萬美元，另註者除外。年度採期末餘額、平均戶數與 MW、最高股本需求，其餘加總。點表列可切換金流月。</p>
+ <div id="sheet" class="scroll"><table><thead><tr><th>期間</th>${keys.map(k=>'<th>'+fields[k]+'</th>').join('')}${ledger==='debt'?'<th>DSCR</th>':''}</tr></thead><tbody>${arr.map((rows,i)=>`<tr data-row="${rows.at(-1).m}"><td><button class="link">${yearly?'Y':'M'}${i+1}</button></td>${keys.map(k=>{const v=ledgerValue(rows,k)*(['users','busy','mwh','live'].includes(k)?1:1000);return `<td class="${v<-.005?'neg':''}">${fmt(v)}</td>`}).join('')}${ledger==='debt'?'<td>'+ratio(total(rows,'service')>eps?total(rows,'cfads')/total(rows,'service'):null)+'</td>':''}</tr>`).join('')}</tbody></table></div>`;
+ $('tableSel').value=ledger;$('tableSel').onchange=()=>{ledger=$('tableSel').value;showLedger()};
+ tabActive('agg','f',+yearly);$('agg').onclick=ev=>{if(ev.target.dataset.f!==undefined){yearly=!!+ev.target.dataset.f;showLedger()}};highlight(true);
+}
+function highlight(scroll=false){
+ const m=period==='all'?r.n:month;
+ document.querySelectorAll('#sheet tr[data-row]').forEach((el,i)=>{
+  const on=i===(yearly?Math.floor((m-1)/12):m-1);
+  el.classList.toggle('active',on);
+  if(scroll&&on)$('sheet').scrollTop=el.getBoundingClientRect().top-$('sheet').getBoundingClientRect().top-130;
+ });
+}
+
+
+function factsView(){
+ $('facts').innerHTML=`<div class="heading"><div><h1>哪些錢已經付了？</h1><p>公司整體現金與單筆承諾分開看。下列交易各自獨立，不能相加成 AI 需求。</p></div><button class="outline" data-tab="project">回金流模擬 ${icon('arrow')}</button></div>
+ <div class="panel chunk"><div class="row"><h2>同季現金對照</h2><span class="small">2026 年 7 至 9 月 · 百萬美元</span></div>
+ <div class="scroll mt"><table><thead><tr>${['公司','營收','營運現金流','現金購置 PP&E','兩者差額','期末現金及約當現金','原文'].map(k=>'<th>'+k+'</th>').join('')}</tr></thead><tbody>${corps.map(([co,rev,oc,pp,c,ref])=>`<tr><td><b>${co}</b></td><td>${fmt(rev,0)}</td><td>${fmt(oc,0)}</td><td>${fmt(pp,0)}</td><td class="${color(oc-pp)}"><b>${fmt(oc-pp,0)}</b></td><td>${fmt(c,0)}</td><td>${source(ref,'季報')} ${ref==='ce'?source('cq','10-Q'):''}</td></tr>`).join('')}</tbody></table></div>
+ <p class="note">差額只扣現金購置的廠房與設備，未扣還本。IREN 合併硬體 $2,693M 與其他 $2,131M，營運現金流含遞延收入增加 $645M。CoreWeave 含資本化內用軟體。公司合併數字不能推算單一機房損益。</p>
+ ${msg('IREN 9 月底遞延收入合計 $2.544B。公開資料不足以還原 Microsoft 各批預付的入帳日期及金額。')}</div>
+ <div class="panel chunk"><div class="row"><h2>IREN 的 GPU 融資撥了多少？</h2><span class="small">2026.09.30 · ${source('iq','GPU Financing')}</span></div>
+ <div class="split even"><div>${bar('票據已發行',1.575,2.1,'$1.575B / $2.100B')}</div><div>${bar('銀行已撥貸',.413,1.545,'$413M / $1.545B','#5485a1')}</div></div>
+ <p class="note">橫條比較累計發行或撥款與承諾額度。票據款先進託管。10 月 1 日的第二批解託 $525M 已包含在 9 月底發行額，當日另有 $388M 新借款。</p></div>
+ <div class="panel chunk"><div class="row"><h2>付款方向與合約條件</h2><div class="seg" id="factFilter"><button data-filter="0" class="active">全部</button><button data-filter="1">IREN</button><button data-filter="2">CoreWeave</button></div></div><div class="rail" id="factList"></div></div>`;
+ const draw=k=>{$('factList').innerHTML=disclosed.filter((v,i)=>!k||(k===1?i<4:i>=4)).map(([name,tag,amt,desc,...refs])=>`<article class="fact"><div class="row"><h3>${name}</h3><span class="tag">${tag}</span></div><div class="amount"><b>${amt}</b></div><p>${desc}</p>${refs.map(i=>source(i)).join('　')}</article>`).join('');tabActive('factFilter','filter',k)};
+ draw(0);$('factFilter').onclick=ev=>{if(ev.target.dataset.filter)draw(+ev.target.dataset.filter)};
+}
+function cwView(){
+ $('cw').innerHTML=`<div class="heading"><div><h1>到期那年，要找多少錢？</h1><p>CoreWeave　·　依 2026.09.30 借款及已起租付款表試算　·　不含 IREN 專案</p></div><button class="outline" id="cwReset">${icon('reset')}還原條件</button></div>
+ <div class="panel chunk"><div class="row"><h2>選擇到期年度</h2><span class="small">本金、營業租賃與融資租賃 · 十億美元</span></div><div id="years" class="scenarios mt">${maturity.slice(0,5).map(([y],i)=>`<button data-year="${i}" class="choice">${i?y:'2026 Q4'}</button>`).join('')}</div><div id="wall"></div></div>
+ <div class="cwgrid"><div class="panel chunk"><div class="row"><h2>改動借款和客戶付款</h2></div>
+ <label class="small" for="customer">假設受影響的客戶</label><select id="customer"><option value="30">第一大客戶 · 營收占 30%</option><option value="24">第二大客戶 · 營收占 24%</option><option value="54">兩家同時 · 合計 54%</option></select>
+ <div id="cwInputs">${slider('cut','該客戶收款落空比例',cw.cut,0,100,1,'%',0,'c')+slider('roll','到期本金可續借比例',cw.roll,0,100,1,'%',0,'c')+slider('spread','續借額外年利差',cw.spread,0,800,25,' bp',0,'c')+slider('newLease','另估本期新起租付款',cw.newLease,0,10,.1,'',2,'c',true)+slider('resources','可用於下列付款的資金',cw.resources,0,25,.1,'',2,'c',true)}</div>
+ <p class="note">可用資金由你設定。先扣其他支出及原有利息，保留本頁列出的租金與到期本金，另算收款衝擊。使用營運現金流估算時需先加回已扣的租金。</p></div>
+ <div class="panel chunk" id="cwResult"></div></div>
+ <div class="panel chunk"><h2>公開付款日曆</h2><div class="scroll mt"><table><thead><tr><th>期間</th><th>本金</th><th>營業租賃</th><th>融資租賃</th><th>合計 $B</th></tr></thead><tbody id="cwTable"></tbody></table></div>
+ <p class="note">取自 ${source('cq','CoreWeave 10-Q · Notes 8、10 及 MD&A')}。已起租付款為未折現金額。未起租 $47.4B 另列，未分攤至年度。2026 年 12 月新增 ${source('cd','DDTL 4.5')} 涉指定用途，未回填 9 月表。</p></div>`;
+ $('customer').value=cw.top;$('customer').onchange=()=>{cw.top=+$('customer').value;cwUpdate()};
+ $('cwReset').onclick=()=>{cw={...cwBase};cwView()};
+ $('years').onclick=ev=>{if(ev.target.dataset.year){cw.year=+ev.target.dataset.year;cwUpdate()}};
+ initSliders('cwInputs',(k,v)=>{cw[k]=v;cwUpdate()});cwUpdate();
+}
+function cwUpdate(){
+ const v=cwRun(cw);tabActive('years','year',cw.year);
+ const all=v.d+v.op+v.fin;
+ $('wall').innerHTML=`<div class="row"><b>原定本金與租賃付款</b><h2>${money(all,3)}</h2></div><div class="stack">${[v.d,v.op,v.fin].map((d,i)=>`<span style="width:${d/all*100}%;background:${['#1a4658','#11a58d','#e29c58'][i]}"></span>`).join('')}</div><div class="legend"><span style="--cl:#1a4658">到期本金 ${money(v.d,3)}</span><span style="--cl:#11a58d">營業租賃 ${money(v.op,3)}</span><span style="--cl:#e29c58">融資租賃 ${money(v.fin,3)}</span></div>`;
+ $('cwTable').innerHTML=maturity.map(([y,d,o,f],i)=>`<tr class="${i===cw.year?'active':''}"><td>${i?y:'2026 Q4'}</td>${[d,o,f,d+o+f].map(x=>'<td>'+fmt(x,3)+'</td>').join('')}</tr>`).join('');
+ const breakRoll=(all+v.lost+cw.newLease-cw.resources)/(v.d*(1-cw.spread/1e4*v.q/4))*100;
+ $('cwResult').innerHTML=`<div class="call" aria-live="polite"><div class="small">${cw.year?v.year:'2026 Q4'}　·　假設資金${v.balance<0?'缺口':'餘額'}</div><strong class="${v.balance<0?'bad':''}">${money(Math.abs(v.balance))}</strong><div>${breakRoll>100?'本金全續借仍有缺口':breakRoll<=0?'不續借也能支付列示項目':'至少需續借 '+pct(breakRoll,2)+' 的到期本金'}</div></div>
+ ${list([['到期本金扣掉續借',money(v.d-v.renew)],['既有租約付款',money(v.op+v.fin)],['新起租假設',money(cw.newLease)],['新增利差成本',money(v.increment)],['大客戶收款落空',money(v.lost)],['總資金需求',money(v.need)],['可用資金假設',money(cw.resources)]])}
+ <p class="note">用第三季收入 $3.661B × ${v.q} 季 × 客戶占比 × 落空比例估算。假設其他費用不變、續借從期初計息。不推定兩家客戶身分。測試只涵蓋列示付款，未推算違約機率。</p>
+ ${msg('9 月底現金 $4.122B、有價證券 $62M，另有 $5.653B 既有授信可用額度。額度受條件限制，公司也有其他現金用途。')}</div>`;
+}
+
+
+function moments(){
+ const events=[[first('pre'),'首筆預付'],[first('hardware'),'設備付款'],[r.breach,'低於底線'],[r.peakM,'股本峰值'],[first('balloon'),'尾款到期'],[first('refresh'),'更換設備'],[r.miss,'機房少收'],[first('cure'),'補回帳款']];
+ const selected=events.filter(x=>x[0]).slice(-4).sort((a,b)=>a[0]-b[0]);
+ $('moments').innerHTML=selected.map(([m,l])=>`<button data-jump="${m}" title="查看 M${m}"><span>M${m}</span>${l}</button>`).join('');
+}
+function actors(a){
+ const sum=a.sum;
+ return [
+ ['終端客戶',-sum('external'),'支付服務費'],
+ ['應用商',a.rows.at(-1).app,'扣模型費和應用成本'],
+ ['模型與雲端',a.rows.at(-1).cloud,'扣實付租金及非租金成本'],
+ ['機房股東',sum('equityCF'),'分配扣股東投入'],
+ ['貸方',sum('interest'),'利息，假設本金全數償清'],
+ ['設備商',sum('hardware')+sum('refresh'),'首批至末批硬體及換卡收款'],
+ ['工程商',sum('site'),'建造工程收款'],
+ ['電力公司',sum('power'),'用電及容量費'],
+ ['其他收款人',sum('tax')+sum('appCost')+sum('cloudCost')+sum('overhead')+sum('maint'),'稅、維運及其他成本'],
+ ['資產承接方',-sum('sale'),'支付期末收購款']
+ ];
+}
+function compare(){
+ const a=actors(r),b=actors(base),d=a.map((x,i)=>x[1]-b[i][1]),mx=Math.max(eps,...d.map(Math.abs));
+ let note='目前收支和同規模基準相同。點選需求腰斬，再比較雲端無力墊款。';
+ if(mx>eps){
+  const idx=d.indexOf(Math.min(...d)),j=d.indexOf(Math.max(...d));
+  note=(idx===0?'終端客戶多付 ':a[idx][0]+' 淨現金減少 ')+money(-d[idx])+'。'+(j===0?'終端客戶少付 ':a[j][0]+' 淨現金增加 ')+money(d[j])+'。';
+ }else if(Math.abs(r.peak-base.peak)>eps)note='全期淨收支相同，但付款時間不同。機房股本峰值增減 '+sig(r.peak-base.peak)+'。';
+ modal('誰受影響 · 全期現金',msg(note)+`<p>與 ${p.mw} MW 基準比較。正值代表多收到錢或少付款。設備商等只列收款，未扣其自身成本。</p>
+ <div class="scroll"><table><thead><tr><th>角色</th><th>基準</th><th>本案</th><th>淨變動</th></tr></thead><tbody>${a.map(([name,v,h],i)=>`<tr><td title="${h}">${name}</td><td>${money(b[i][1])}</td><td>${money(v)}</td><td class="${color(d[i])}"><b>${sig(d[i])}</b></td></tr>`).join('')}</tbody></table></div>
+ <div class="note">全鏈淨變動合計 ${money(d.reduce((x,y)=>x+y,0))}。同一筆錢在付款方記負，在收款方記正。機房結清後以股東淨收支表示。貸方只剩利息，假設缺口由股東補足。</div>
+ ${list([['機房股本峰值增減',sig(r.peak-base.peak)],['雲端墊款峰值增減',sig(r.tenantNeed-base.tenantNeed)],['機房壞帳變動',sig(r.sum('bad')-base.sum('bad'))],['機房 NPV 增減',sig(r.npv-base.npv),color(r.npv-base.npv)]])}`,'compare');
+}
+$('compare').onclick=compare;
+
+const groups=[
+ ['付費客戶及應用商','滿批營運按月計收。戶數依驗收比例增加，需求指數作用於所有服務月。',[
+ ['users','參考需求（百萬戶）',0,500,0,1],['demand','付費需求指數 %',0,150],['mode','計價方式',['按成功件','按席位']],['tasks','每戶每月成功件',1,5000],['ticket','每成功件美元',0,100],['seats','每戶席位',1,200,1],['seat','席位月費美元',0,1000],['api','付模型每件美元',0,100],['channel','通路抽成 %',0,90],['variable','每件變動費美元',0,100],['cac','每戶取得成本美元',0,10000],['churn','每月流失補客 %',0,100],['appfixed','應用固定費 B / 年',0,100,0,1],['cloudfixed','雲端非租金成本 B / 年',0,100,0,1]]],
+ ['容量租約與停付','按四批各 60 個月計。改用量計價占比會按使用比例重訂對價及預付。此為簽約前試算。',[
+ ['value','滿額五年合約 B',.0001,200,0,1],['price','容量租價指數 %',50,160],['bill','約定計費比例 %',0,100],['spot','按推論用量計價 %',0,100],['pre','預付比例 %',0,60],['lead','原訂驗收前預付月數',0,7,1],['lag','開票到收現月數',0,12,1],['loss','淨帳單直接壞帳 %',0,100],['limit','限制雲端淨帳單墊款',['否','是']],['cloudcap','雲端墊款上限 B',0,40,0,1],['start','停付起始月 M',1,76,1],['duration','停付持續月數',1,60,1],['hit','到期帳款停付 %',0,100],['recover','停付結束次月補繳 %',0,100]]],
+ ['工程與驗收','出貨不因延遲自動順延。接電後 1 個月加測試延遲才驗收。',[
+ ['kit','硬體總價 B',.0001,120,0,1],['site','機房與工程 B',.0001,100,0,1],['pay','出貨至付款月數',0,3,1],['grid','接電遞延月數',0,12,1],['test','額外測試月數',0,12,1],['draw','驗收至放款月數',0,12,1],['eq','可動用股本 B',0,60,0,1],['reserve','最低現金 B',0,10,0,1]]],
+ ['票據、貸款及尾款','票據出貨時入託計息。初貸、解託同月開始攤還。續貸另按 20 個月等本攤還。',[
+ ['notes','託管票據 B',0,50,0,1],['fixed','固定票息 %',0,30],['loan','延遲提款額度 B',0,50,0,1],['sofr','SOFR 情境 %',0,20],['spread','貸款加碼百分點',0,20],['hedge','浮貸避險比例 %',0,100],['swap','交換固定利率 %',0,30],['term','初貸期數（月）',12,84,1],['ball','到期尾款占本金 %',0,100],['roll','尾款可續借比例 %',0,100],['rr','續貸年息 %',0,30]]],
+ ['GPU、電力及營運','每月 730 小時。推論受需求限制，非推論負載視為固定。容量費和電能費分計。',[
+ ['cards','每 IT MW 卡數',1,2000,1],['use','運算占比上限 %',0,100],['infer','忙時分給推論 %',0,100],['speed','每卡每秒 token',1,5000],['eff','品質與重試有效率 %',0,100],['tokens','每成功件 token',1,1000000],['pue','PUE',1,3],['idle','待機功率 %',0,100],['power','電能費美元 / MWh',0,400],['capacity','容量費美元 / kW 月',0,100],['floor','容量計費下限 %',0,100],['direct','其他直接費 B / 年',0,20,0,1],['hq','總部費用 B / 年',0,20,0,1],['keep','維持投資 B / 年',0,20,0,1]]],
+ ['換機、出售與估值','設備按經濟壽命直線折舊。各批服務結束時出售，不另外加續租價值。',[
+ ['life','設備經濟壽命（年）',1,10,1],['repl','更新占原價 %',0,150],['salvage','末代設備出售率 %',0,100],['shell','機房售價占造價 %',0,200],['tax','稅率 %',0,60],['wacc','專案折現率 %',0,50],['ke','股權折現率 %',0,80]]]
+];
+function modal(title,html,key){
+ pause();activeModal=key;$('modalTitle').textContent=title;$('body').innerHTML=html;
+ if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0;
+}
+function params(){
+ const title='修改假設 · '+p.mw+' MW';
+ modal(title,`<p>所有金額用十億美元 B，單價另標。欄位可自行替換。合約遮蔽項目與未公開付款日均為假設。</p><form id="assume">${groups.map(([h,desc,inputs],i)=>`<details ${i===1?'open':''}><summary>${h}</summary><p>${desc}</p><div class="edit">${inputs.map(([k,l,min,max,step,scale])=>`<label>${l}${Array.isArray(min)?`<select name="${k}">${min.map((n,j)=>`<option value="${j}" ${j===p[k]?'selected':''}>${n}</option>`).join('')}</select>`:`<input name="${k}" type="number" min="${scale?min*p.mw/1000:min}" max="${scale?max*p.mw/1000:max}" step="${step||'any'}" value="${p[k]}" required>`}</label>`).join('')}</div></details>`).join('')}<div class="row apply"><span class="small">送出後同步更新金流和估值</span><button class="solid" type="submit">套用假設</button></div></form>`,'params');
+ $('assume').addEventListener('invalid',e=>{e.target.closest('details').open=true},true);
+ $('assume').onsubmit=ev=>{ev.preventDefault();for(let [k,v] of new FormData(ev.target))p[k]=Number(v);$('modal').close();quick();modified()};
+}
+function nodeDetails(k){
+ const {x:t,start,s,txt}=selected(),items={
+ external:['付費客戶','只有客戶付費算作這條營運鏈的外部需求。股本和借款另列。',[['期末服務戶',fmt(t.users*100,1)+' 萬戶'],['每戶月費','$'+fmt(r.e.unit)],['客戶付現',money(s('external'))],['期末忙碌 IT 容量',fmt(t.busy,1)+' MW']]],
+ api:['應用業者','模型費按交付成功件數計。假設應用商能補足營運缺口並如約付款。',[['收到客戶付款',money(s('external'))],['應用成本及補客',money(-s('appCost'))],['付給模型',money(-s('api'))],['本段淨流',sig(s('external')-s('appCost')-s('api'))],['全期外部墊款峰值',money(r.appNeed)]]],
+ rent:['模型與雲端承租方','模型服務和容量承租合併成一個假設角色。最後一期才沖銷未追回的限額欠款。',[['應用商付模型費',money(s('api'))],['非租金成本',money(-s('cloudCost'))],['預付給機房',money(-s('pre'))],['支付淨帳單',money(-s('paid'))],['本段淨流',sig(s('api')-s('cloudCost')-s('rent'))],['機房本段認列租金',money(s('sales'))],['不限制墊款時的全期需求',money(p.limit?run({...p,limit:0},false).tenantNeed:r.tenantNeed)],['期末應收 / 未抵預付',money(t.ar)+' / '+money(t.adv)],['本段機房認列壞帳',money(s('bad'))]]],
+ equity:['股東','股本額度只決定警示。模擬若穿線，股東仍按需補足。分配保留後續已知資金需求。',[['本段注資',money(s('equity'))],['累計投入',money(total(r.rows.slice(0,t.m),'equity'))],['設定額度',money(p.eq)],['本段收到分配',money(s('dist'))],['全期股權 NPV',money(r.enpv)]]],
+ draw:['貸款與票據','只有票據解託及銀行撥款能支付工程款。票據入託當月即計息。',[['票據進入託管',money(s('restricted'))],['期末尚未解託',money(t.esc)],['票據解託',money(s('release'))],['銀行初貸',money(s('borrow'))],['尾款再融資',money(s('roll'))],['可用現金流入',money(s('draw'))]]],
+ build:['硬體與工程商','設備到貨入帳與付款分開計算。換卡列入電力及其他支出。',[['設備到貨',money(s('kit'))],['設備收款',money(s('hardware'))],['工程商收款',money(s('site'))],['合計實收',money(s('build'))]]],
+ ops:['電力及其他支出','電量按平均負載，容量費按平均負載和計費下限取高。',[['用電量',fmt(s('mwh'),0)+' MWh'],['電力公司收款',money(s('power'))],['營運與總部費用',money(s('overhead'))],['維持投資',money(s('maint'))],['換卡',money(s('refresh'))],['現金稅',money(s('tax'))],['合計',money(s('ops'))]]],
+ service:['貸方收到的本息','本息含到期尾款。另借新錢不沖減此處應償還的本金。',[['本段本金',money(s('amort'))],['其中尾款',money(s('balloon'))],['本段利息',money(s('interest'))],['尚未償還本金',money(t.debt)],['償債現金 CFADS',money(s('cfads'))],['本段 DSCR',ratio(s('service')>eps?s('cfads')/s('service'):null)]]],
+ cash:['機房收支','現金不含受限票據。圖上租金已含預付。',[['期初現金',money(start.open)],['預付及帳款',money(s('rent'))],['股東注資',money(s('equity'))],['可用借款',money(s('draw'))],['資產出售',money(s('sale'))],['工程及設備付款',money(-s('build'))],['電力及其他支出',money(-s('ops'))],['償還本息',money(-s('service'))],['分配股東',money(-s('dist'))],['期末現金',money(t.cash)]]]
+ };
+ const [title,note,rows]=items[k];modal(title+' · '+txt,list(rows)+'<div class="mt">'+msg(note)+'</div><button class="outline wide mt" data-open="params">調整假設</button>',k);
+}
+function manual(){
+ const entries=[
+ ['事實與假設怎麼分？',`${source('sow')} 列四批合計 $9,664,199,424，低於費用上限 $9,666,845,337.60。採前者勾稽預付 20%。各批有最低付款承諾及終止例外。確切預付天數、收款帳期與卡數部分遮蔽。<br><br>${source('order')} 及 ${source('dell')} 支持約 $5.8B 設備採購及付款條款。機房工程採 ${source('site')} 每 IT MW $14M 至 $16M 的中點。1 GW 等比例放大五倍。<br><br>M1 為開工月。研究原案採獨立的 1 GW 參數。公司財務列在公開交易頁。圖中客戶到雲端的交易、信用額度及預估金流均為假設，未指認實際買方。`],
+ ['設備、驗收及付款日曆',`每批四分之一容量，間隔 3 個月。工程六期按 10%、15%、20%、25%、20%、10% 支付。第 6 月出貨，第 7 月接電，第 8 月驗收起算 60 期，各延遲另加。未重演歷史付款，原約終期和延誤抵免可能改變實收。<br><br>每批預付按原驗收排程，服務月 25 至 60 平均抵回。租金收入扣抵預付後才開淨帳單。先扣常態壞帳，後按帳期計收。停付按到期月計，未補繳比例即沖銷。限額另造成的欠款逐月追收，至模擬末期沖銷。`],
+ ['誰承擔需求風險？',`一戶預設每月 100 件，每件收 $0.99，付模型 $0.48。計費折讓只改合約金額，實體交付容量仍固定。應用商付清模型費，缺額由外部資金補足。雲端先付營運費及預付，再用累計可動用資金支付帳單。墊款限制只管淨帳單，預付和營運費仍先補足。<br><br>付費戶取需求與可服務戶數較小者。應用月成本含通路、每件成本、流失補客與按驗收比例攤提的固定費。模型另付非租金成本。主模型不重複加總轉手收入，亦未估應用與模型所得稅。`],
+ ['融資與保證範圍',`${source('fin')} 列固定票據 5.96%、浮貸 SOFR 加 2.25 個百分點，另有約 $1.5B 交換、加權固定 3.80%。預設按名目占比近似避險。實際逐批避險與攤還表未重建。<br><br>${source('iq')} 表列原始借款至 2031 年底。模擬預設 60 個月等本，研究原案設 36 個月搭配尾款。放款月起算利息及還本，尾款續貸隔月開始等本 20 個月。未計費用與受限現金利息。<br><br>若 Microsoft 有效終止已融資批次且未找到合格替代客戶，母公司可能須補足該批債務扣設備處置的餘額及應退預付。抵押品執行另有例外。解約頁僅為條件成立時的估算。`],
+ ['估值與對帳',`M1 為折現原點，年折現率按 (月序減 1) ÷ 12 換算。專案流以未扣利息的營業利益加處分損益算稅，減資本支出再加出售。IRR 在年率負 95% 到 505% 間每個百分點尋找變號根，可能漏切點或範圍外解。<br><br>月正稅前利潤課稅，無虧損遞延。機房折舊 20 年，設備按設定壽命折至零，維持投入折舊 60 期。出售計入處分損益。股權流為分配減注資，分配前預留未來資金缺口，假設完全預知。<br><br>CFADS 為淨帳單實收減電費、營運、稅、維持與換機。年度 DSCR 以 CFADS 除應付本息，包含建置期及尾款，僅供情境對照。<br><br>檢查各月跨層金流抵銷、機房現金、債務，期末清算及收入與收款加壞帳。結清當月釋放最低現金。最大差額 ${fmt(r.err*1e9,5)} 美元，容許 $1,000。`],
+ ['CoreWeave 到期壓力測試',`${source('cq')} 的 Notes 8、10 提供租約付款與本金。續借利差成本按本期續借額 × 額外利差 × 期間年數。最低續借比例在同一假設下反推。大客戶占比按第三季營收，收款變動為假設。未合併此後融資或未起租款項。`]
+ ];
+ modal('計算依據與原文',entries.map(([k,v],i)=>`<details ${i===0?'open':''}><summary>${k}</summary><p>${v}</p></details>`).join(''),'manual');
+}
+function exportCSV(){
+ let lines=[],file='PENG-';
+ if(page==='project'){
+  file+='AI-'+p.mw+'MW';lines.push(['PENG AI Economics','2026-12-17','試算，金額為十億美元，另註除外'],['容量 MW',p.mw],['情境',scene>=0?scenarios[scene][0]:'自訂或研究原案'],['股本需求',r.peak],['峰值月',r.peakM],['維持底線股本缺口',r.short],['無追加股本時首次支付缺口月',creditTest(r).first||'無'],['無追加股本時最大支付缺口',creditTest(r).unpaid],['租金實收',r.sum('rent')],['雲端墊款峰值',r.tenantNeed],['專案NPV',r.npv],['專案IRR',irr(r.irr)],['股權NPV',r.enpv],['股權IRR',irr(r.eirr)],['最大勾稽差 B',r.err],[],['假設','欄位','值']);
+  for(const [h,d,items] of groups)for(const [k,l,opt] of items)lines.push([h,l,Array.isArray(opt)?opt[p[k]]:p[k]]);
+  lines.push([],['年度','CFADS','本息','DSCR'],...r.years.map(y=>[y.year,y.cfads,y.ds,y.dscr??'無本息']),[],Object.values(fields),...r.rows.map(t=>Object.keys(fields).map(k=>t[k])));
+  lines.push([],['全期現金角色','基準 B','本案 B','淨變動 B','口徑']);
+  const reference=actors(base);actors(r).forEach(([k,v,note],i)=>lines.push([k,reference[i][1],v,v-reference[i][1],note]));
+  lines.push([],['解約獨立試算月',period==='all'?r.n:month],['設備回收率 %',liquid.sale],['保證履行率 %',liquid.back]);
+  if(view==='default'){lines.push(['貸方本金未回收',$('resolve').querySelector('strong').textContent]);for(const el of $('resolve').querySelectorAll('.row'))lines.push(Array.from(el.children).map(x=>x.textContent))}
+ }else if(page==='cw'){
+  file+='CoreWeave';const v=cwRun(cw);lines.push(['2026-09-30 付款表','十億美元'],['年度','債務本金','營業租賃','融資租賃'],...maturity,[],['本期',cw.year?v.year:'2026Q4'],['續借%',cw.roll],['客戶營收占比%',cw.top],['落空%',cw.cut],['額外利差 bp',cw.spread],['新起租',cw.newLease],['自訂可用資金',cw.resources],['少收款',v.lost],['利差成本',v.increment],['資金需求',v.need],['資金餘缺',v.balance]);
+ }else{file+='Disclosures';lines.push(['2026 Q3 百萬美元','營收','營運現金','現金購置PP&E','期末現金','來源'],...corps.map(row=>[...row.slice(0,5),src[row[5]][0]]),[],['2026-09-30 IREN','已發行或撥貸 $M','承諾 $M'],['票據',1575,2100],['銀行貸款',413,1545],[],['交易','類型','金額','說明','來源'],...disclosed.map(row=>[...row.slice(0,4),...row.slice(4).map(k=>src[k][0])]))}
+ lines.push([],['原文'],...Object.values(src).map(([u,t])=>[t,u]));
+ const text=lines.map(row=>row.map(z=>'"'+String(typeof z==='number'?+z.toFixed(10):z).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ const url=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv;charset=utf-8;'})),a=document.createElement('a');a.href=url;a.download=file+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+}
+function pageTo(which){
+ pause();page=which;for(const id of ['project','facts','cw'])$(id).hidden=id!==page;
+ tabActive('tabs','tab',which);if(page==='facts')factsView();else if(page==='cw')cwView();else{refreshTime();renderBelow()}
+ window.scrollTo(0,0);
+}
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('button,[data-node],[data-row]');if(!b)return;let d=b.dataset;
+ if(d.node)nodeDetails(d.node);
+ if(d.tab)pageTo(d.tab);
+ if(d.scene!==undefined)setScene(+d.scene);
+ if(d.mw){p=resizeCase(p,+d.mw);$('old').value='';quick();recalc()}
+ if(d.per){pause();period=d.per;refreshTime();if(view==='needs')drawChart();if(view==='default')resolve();if(view==='ledger')highlight(true)}
+ if(d.view){view=d.view;renderBelow()}
+ if(d.jump){pause();setMonth(+d.jump);$('network').scrollIntoView({block:'center'})}
+ const tr=b.closest('[data-row]');if(tr){pause();setMonth(+tr.dataset.row)}
+ if(d.open==='params')params();
+});
+$('network').onkeydown=ev=>{if(['Enter',' '].includes(ev.key)&&ev.target.dataset.node){ev.preventDefault();nodeDetails(ev.target.dataset.node)}};
+$('time').oninput=()=>{pause();setMonth(+$('time').value)};
+$('play').onclick=()=>{
+ if(timer){pause();return}
+ if(period==='all'||month===r.n)setMonth(1);
+ $('play').innerHTML=icon('pause');$('play').setAttribute('aria-label','暫停播放');
+ timer=setInterval(()=>{setMonth(month+1);if(month===r.n)pause()},520);
+};
+$('old').onchange=()=>{if(+$('old').value){p=initial(1000,+$('old').value);scene=-1;quick();recalc(true)}};
+$('peak').onclick=()=>{pause();setMonth(r.peakM)};
+$('manual').onclick=manual;$('reset').onclick=()=>setScene(0);$('expand').onclick=params;
+$('close').onclick=()=>$('modal').close();$('modal').onclick=e=>{if(e.target===$('modal')){const box=$('modal').getBoundingClientRect();if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)$('modal').close()}};
+$('export').onclick=exportCSV;
+let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(page==='project'){drawMap();if(view==='needs')drawChart()}},100)});
+
+
+
+const siteRoot='https://ceo-peng.github.io/ai-economics/';
+function creditTest(a){
+ const end=a.rows.find(x=>x.acc+a.p.eq < -eps);
+ const unpaid=Math.max(0,...a.rows.map(x=>-x.acc-a.p.eq));
+ return {first:end?.m||0,atFirst:end?pos(-end.acc-a.p.eq):0,unpaid};
+}
+function creditNote(){
+ const v=creditTest(r);
+ $('funding').innerHTML=`<span>${icon('wallet')}股東若不再加碼</span><span>${r.breach?'M'+r.breach+' 低於現金底線':'現金底線足夠'}　·　${v.first?'M'+v.first+' 首次無法付清，差 '+money(v.atFirst):'按月可付清'}</span><button class="link" id="whyFund">試算條件 ${icon('arrow')}</button>`;
+ $('whyFund').onclick=()=>{
+  modal('假設股東不再補錢',msg(v.first?'留住全部現金後，最多仍需另找 '+money(v.unpaid)+' 才能付清。':'即使不加碼，股本額度仍足夠支付月末到期款。',!!v.first)+
+  list([['原股本上限',money(p.eq)],['最低現金政策',money(p.reserve)],['首次跌破現金政策',tt(r.breach)],['首次付不出錢',tt(v.first)],['維持現金政策的額外需求',money(r.short)],['動用全部現金後的額外需求',money(v.unpaid)]])+
+  '<p>假設股本額度可隨時提用，且事前不分配股利。逐月把股本上限加上累計股前現金流。低於零才出現支付缺口，不指定哪一位債權人先受損。</p><p>主圖仍按股東補足、合約繼續執行估算。未模擬實際停工或破產清算。</p>','funding')
+ };
+}
+function stateLink(){
+ const h=new URLSearchParams({v:'1',page});
+ function changes(obj,ref,prefix){
+  for(const key of Object.keys(ref))if(obj[key]!==ref[key])h.set(prefix+key,String(obj[key]));
+ }
+ if(page==='project'){
+  h.set('mw',String(p.mw));h.set('m',String(month));h.set('mode',period);h.set('view',view);
+  h.set('chart',chart);h.set('ledger',ledger);h.set('year',String(+yearly));
+  if(scene>=0)h.set('scenario',String(scene));
+  changes(p,initial(p.mw),'p.');changes(liquid,{sale:25,back:100},'l.');
+ }else if(page==='cw')changes(cw,cwBase,'c.');
+ return siteRoot+'#'+h.toString();
+}
+function loadState(){
+ if(!location.hash)return;
+ try{
+  if(location.hash.length>5000)throw Error();
+  const h=new URLSearchParams(location.hash.slice(1));
+  if(h.get('v')!=='1')throw Error();
+  const number=(key,fallback,lo,hi,int=false)=>{
+   if(!h.has(key))return fallback;
+   const v=Number(h.get(key));
+   if(!Number.isFinite(v)||v<lo||v>hi||(int&&!Number.isInteger(v)))throw Error();
+   return v;
+  };
+  const item=(k,options,def)=>options.includes(h.get(k))?h.get(k):def;
+  const target=item('page',['project','cw','facts'],'project');
+  if(target==='project'){
+   const q=initial(h.get('mw')==='1000'?1000:200);
+   for(const [,,fields] of groups)for(const [k,,min,max,step,scale] of fields){
+    const opt=Array.isArray(min);
+    q[k]=number('p.'+k,q[k],opt?0:scale?min*q.mw/1000:min,opt?min.length-1:(scale?max*q.mw/1000:max),opt||step===1);
+   }
+   const lq={sale:number('l.sale',25,0,100),back:number('l.back',100,0,100)};
+   const m=number('m',16,1,300,true),id=number('scenario',-1,0,scenarios.length-1,true);
+   const expected=id>=0?{...initial(q.mw),...scenarios[id][2]}:null;
+   scene=expected&&Object.keys(q).every(k=>Math.abs(q[k]-expected[k])<1e-8)?id:-1;
+   p=q;liquid=lq;month=m;view=item('view',['needs','default','ledger','users'],'needs');
+   period=item('mode',['sum','month','all'],'sum');chart=item('chart',['need','tenant','debt','ar','service'],'need');
+   ledger=item('ledger',Object.keys(tables),'cash');yearly=h.get('year')==='1';
+   $('old').value='';quick();recalc();
+  }else if(target==='cw'){
+   const bounds={year:[0,4],top:[24,54],cut:[0,100],roll:[0,100],spread:[0,800],resources:[0,25],newLease:[0,10]};
+   const s={...cwBase};
+   for(const k in bounds)s[k]=number('c.'+k,s[k],...bounds[k],k==='year');
+   if(![24,30,54].includes(s.top))throw Error();
+   cw=s;
+  }
+  pageTo(target);
+  if(target==='project'&&view!=='needs')$('subtabs').scrollIntoView();
+ }catch{modal('連結無法完整讀取','<p>參數超出可用範圍或版本不相容。請向分享者確認網址。</p>','invalid')}
+}
+$('share').onclick=()=>{
+ const url=stateLink();
+ modal('分享目前情境','<p>網址會包含本頁的數字假設。收到網址的人可以重現試算。請勿放入機密數字。</p><input type="text" id="shareUrl" class="wide" aria-label="情境網址" readonly><button id="copyLink" class="solid mt">複製網址</button>','share');
+ $('shareUrl').value=url;
+ $('copyLink').onclick=async()=>{
+  try{await navigator.clipboard.writeText(url);$('copyLink').textContent='已複製情境網址'}
+  catch{$('shareUrl').select();$('copyLink').textContent='已選取，請手動複製'}
+ };
+};
+window.addEventListener('hashchange',loadState);
+setScene(0);loadState();
+</script>
+</body></html>
